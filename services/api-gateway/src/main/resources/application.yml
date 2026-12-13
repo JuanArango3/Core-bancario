@@ -5,6 +5,10 @@ spring:
     gateway:
       server:
         webflux:
+          # Desde SCG 4.1.8/4.2.3 los headers X-Forwarded-*/Forwarded solo se envian a los servicios si se define esta regex
+          # (IPs de clientes/proxies confiables). Sin ella, los servicios no saben que vienen del gateway (Location incorrecto).
+          # En produccion: la IP/rango del balanceador o ingress que esta delante del gateway.
+          trusted-proxies: ${GATEWAY_TRUSTED_PROXIES:127\.0\.0\.1|0:0:0:0:0:0:0:1}
           routes:
             - id: ms-clientes
               uri: ${CLIENTES_URL:http://localhost:8081}

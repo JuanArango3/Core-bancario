@@ -20,6 +20,11 @@ spring:
 
 server:
   port: ${SERVER_PORT:8082}
+  # Usa los headers X-Forwarded-* que agrega el gateway, para que las URLs generadas (p. ej. Location) apunten al gateway
+  request:
+    header:
+      forwarded:
+        strategy: framework
 
 management:
   endpoints:
