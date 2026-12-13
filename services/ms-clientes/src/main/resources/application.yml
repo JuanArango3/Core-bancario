@@ -20,9 +20,18 @@ spring:
 
 server:
   port: ${SERVER_PORT:8081}
+  # Usa los headers X-Forwarded-* que agrega el gateway, para que las URLs generadas (p. ej. Location) apunten al gateway
+  request:
+    header:
+      forwarded:
+        strategy: framework
 
 management:
   endpoints:
     web:
       exposure:
         include: health,info
+
+corebancario:
+  # Zona horaria del negocio sin depender de la del servidor
+  zona-horaria: ${ZONA_HORARIA:America/Bogota}
