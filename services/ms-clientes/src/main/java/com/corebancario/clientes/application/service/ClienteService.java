@@ -1,12 +1,11 @@
 package com.corebancario.clientes.application.service;
 
-import com.corebancario.clientes.application.port.in.ConsultarClienteUseCase;
-import com.corebancario.clientes.application.port.in.CrearClienteCommand;
-import com.corebancario.clientes.application.port.in.CrearClienteUseCase;
+import com.corebancario.clientes.application.port.in.*;
 import com.corebancario.clientes.application.port.out.ClienteRepositoryPort;
 import com.corebancario.clientes.domain.exception.ClienteNoEncontradoException;
 import com.corebancario.clientes.domain.exception.ClienteYaExisteException;
 import com.corebancario.clientes.domain.model.Cliente;
+import com.corebancario.clientes.domain.model.DatosPersonales;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,8 +21,15 @@ public class ClienteService implements CrearClienteUseCase, ConsultarClienteUseC
     @Override
     @Transactional
     public Cliente crear(CrearClienteCommand command) {
-        Cliente cliente = Cliente.crear(command.identificacion(), command.nombre(), command.genero(),
-                command.fechaNacimiento(), command.direccion(), command.telefono(), reloj);
+        DatosPersonales datosPersonales = new DatosPersonales(
+                command.identificacion(),
+                command.nombre(),
+                command.genero(),
+                command.fechaNacimiento(),
+                command.direccion(),
+                command.telefono()
+        );
+        Cliente cliente = Cliente.crear(datosPersonales, reloj);
         if (clienteRepository.existePorIdentificacion(cliente.getIdentificacion())) {
             throw new ClienteYaExisteException(cliente.getIdentificacion());
         }

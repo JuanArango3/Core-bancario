@@ -38,8 +38,15 @@ class ClienteTest {
 
     @Test
     void crear_eliminaEspaciosSobrantes() {
-        Cliente cliente = Cliente.crear("  ID-0001 ", " Nombre Prueba ", GeneroPersona.FEMENINO, FECHA_NACIMIENTO,
-                " Calle Ejemplo 123 ", " 555-0100 ", RELOJ);
+        DatosPersonales datosPersonales = new DatosPersonales(
+                "  ID-0001 ",
+                " Nombre Prueba ",
+                GeneroPersona.FEMENINO,
+                FECHA_NACIMIENTO,
+                " Calle Ejemplo 123 ",
+                " 555-0100 "
+        );
+        Cliente cliente = Cliente.crear(datosPersonales, RELOJ);
 
         assertThat(cliente.getIdentificacion()).isEqualTo("ID-0001");
         assertThat(cliente.getNombre()).isEqualTo("Nombre Prueba");
@@ -58,8 +65,15 @@ class ClienteTest {
 
     @Test
     void crear_requiereGenero() {
-        assertThatThrownBy(() -> Cliente.crear("ID-0001", "Nombre Prueba", null, FECHA_NACIMIENTO,
-                "Calle Ejemplo 123", "555-0100", RELOJ))
+        DatosPersonales datosPersonales = new DatosPersonales(
+                "ID-0001",
+                "Nombre Prueba",
+                null,
+                FECHA_NACIMIENTO,
+                "Calle Ejemplo 123",
+                "555-0100"
+        );
+        assertThatThrownBy(() -> Cliente.crear(datosPersonales, RELOJ))
                 .isInstanceOf(ReglaNegocioException.class)
                 .hasMessageContaining("genero");
     }
@@ -109,13 +123,27 @@ class ClienteTest {
     }
 
     private static Cliente crearCliente(String identificacion) {
-        return Cliente.crear(identificacion, "Nombre Prueba", GeneroPersona.FEMENINO, FECHA_NACIMIENTO,
-                "Calle Ejemplo 123", "555-0100", RELOJ);
+        DatosPersonales datosPersonales = new DatosPersonales(
+                identificacion,
+                "Nombre Prueba",
+                GeneroPersona.FEMENINO,
+                FECHA_NACIMIENTO,
+                "Calle Ejemplo 123",
+                "555-0100"
+        );
+        return Cliente.crear(datosPersonales, RELOJ);
     }
 
     private static Cliente crearNacidoEl(LocalDate fechaNacimiento, Clock reloj) {
-        return Cliente.crear("ID-0001", "Nombre Prueba", GeneroPersona.FEMENINO, fechaNacimiento,
-                "Calle Ejemplo 123", "555-0100", reloj);
+        DatosPersonales datosPersonales = new DatosPersonales(
+                "ID-0001",
+                "Nombre Prueba",
+                GeneroPersona.FEMENINO,
+                fechaNacimiento,
+                "Calle Ejemplo 123",
+                "555-0100"
+        );
+        return Cliente.crear(datosPersonales, reloj);
     }
 
     private static Clock relojEn(LocalDate fecha) {

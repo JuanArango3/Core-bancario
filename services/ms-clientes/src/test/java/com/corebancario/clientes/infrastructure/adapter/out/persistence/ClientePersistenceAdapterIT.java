@@ -2,6 +2,7 @@ package com.corebancario.clientes.infrastructure.adapter.out.persistence;
 
 import com.corebancario.clientes.TestcontainersConfiguration;
 import com.corebancario.clientes.domain.model.Cliente;
+import com.corebancario.clientes.domain.model.DatosPersonales;
 import com.corebancario.clientes.domain.model.GeneroPersona;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
@@ -79,7 +80,14 @@ class ClientePersistenceAdapterIT {
     }
 
     private static Cliente cliente(String identificacion) {
-        return Cliente.crear(identificacion, "Nombre Prueba", GeneroPersona.FEMENINO, LocalDate.of(1990, 5, 20),
-                "Calle Ejemplo 123", "555-0100", Clock.systemUTC());
+        DatosPersonales datosPersonales = new DatosPersonales(
+                identificacion,
+                "Nombre Prueba",
+                GeneroPersona.FEMENINO,
+                LocalDate.of(1990, 5, 20),
+                "Calle Ejemplo 123",
+                "555-0100"
+        );
+        return Cliente.crear(datosPersonales, Clock.systemUTC());
     }
 }
