@@ -6,11 +6,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import java.time.Clock;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.ZoneOffset;
+import java.time.*;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -149,7 +145,7 @@ class ClienteTest {
     void actualizarDatosPersonales_noActualizaSiNoEstaActivo() {
         Cliente cliente = Cliente.reconstruir(UUID.randomUUID(), "ID-0001", "Nombre Prueba",
                 GeneroPersona.FEMENINO, FECHA_NACIMIENTO, "Calle Ejemplo 123", "555-0100",
-                EstadoCliente.INACTIVO);
+                EstadoCliente.INACTIVO, null);
 
         assertThatThrownBy(() -> cliente.actualizarDatosPersonales(new DatosPersonales(
                 "ID-0001",
@@ -175,6 +171,26 @@ class ClienteTest {
                 "555-0200"
         ), RELOJ)).isInstanceOf(ReglaNegocioException.class)
                 .hasMessageContaining("La identificación del cliente no coincide");
+    }
+
+    @Test
+    void eliminar_cambiaEstadoAEliminadoYRegistraFecha() {
+        Cliente cliente = crearCliente("ID-0001");
+
+        Cliente clienteEliminado = cliente.eliminar(RELOJ);
+
+        assertThat(clienteEliminado.getEstado()).isEqualTo(EstadoCliente.ELIMINADO);
+        assertThat(clienteEliminado.getEliminadoEn()).isEqualTo(Instant.now(RELOJ));
+    }
+
+    @Test
+    void eliminar_permiteIdempotencia() {
+        Cliente cliente = crearCliente("ID-0001").eliminar(RELOJ);
+
+        Cliente clienteEliminado = cliente.eliminar(RELOJ);
+
+        assertThat(clienteEliminado.getEstado()).isEqualTo(EstadoCliente.ELIMINADO);
+        assertThat(clienteEliminado.getEliminadoEn()).isEqualTo(Instant.now(RELOJ));
     }
 
     private static Cliente crearCliente(String identificacion) {

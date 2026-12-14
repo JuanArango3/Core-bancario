@@ -1,8 +1,6 @@
 package com.corebancario.clientes.infrastructure.adapter.in.rest;
 
-import com.corebancario.clientes.application.port.in.ActualizarDatosPersonalesUseCase;
-import com.corebancario.clientes.application.port.in.ConsultarClienteUseCase;
-import com.corebancario.clientes.application.port.in.CrearClienteUseCase;
+import com.corebancario.clientes.application.port.in.*;
 import com.corebancario.clientes.domain.exception.ClienteNoEncontradoException;
 import com.corebancario.clientes.domain.model.Cliente;
 import com.corebancario.clientes.domain.model.EstadoCliente;
@@ -22,6 +20,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 
 @WebMvcTest(ClienteController.class)
 class ClienteControllerTest {
@@ -38,12 +37,18 @@ class ClienteControllerTest {
     @MockitoBean
     ActualizarDatosPersonalesUseCase actualizarDatosPersonalesUseCase;
 
+    @MockitoBean
+    CambiarEstadoClienteUseCase cambiarEstadoClienteUseCase;
+
+    @MockitoBean
+    EliminarClienteUseCase eliminarClienteUseCase;
+
     @Test
     void crear_devuelve201ConLocation() {
         UUID id = UUID.randomUUID();
         given(crearClienteUseCase.crear(any()))
                 .willReturn(Cliente.reconstruir(id, "ID-0001", "Nombre Prueba", GeneroPersona.FEMENINO,
-                        LocalDate.of(1990, 5, 20), "Calle Ejemplo 123", "555-0100", EstadoCliente.ACTIVO));
+                        LocalDate.of(1990, 5, 20), "Calle Ejemplo 123", "555-0100", EstadoCliente.ACTIVO, null));
 
         assertThat(mvc.post().uri("/api/clientes")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -82,6 +87,27 @@ class ClienteControllerTest {
         assertThat(mvc.get().uri("/api/clientes/{clienteId}", id))
                 .hasStatus(HttpStatus.NOT_FOUND)
                 .bodyJson().extractingPath("$.title").isEqualTo("Recurso no encontrado");
+    }
+
+    @Test
+    void eliminar_inexistente_devuelve404ComoProblemDetail() {
+        UUID id = UUID.randomUUID();
+        willThrow(new ClienteNoEncontradoException(id)).given(eliminarClienteUseCase).eliminarCliente(id);
+
+        assertThat(mvc.delete().uri("/api/clientes/{clienteId}", id))
+                .hasStatus(HttpStatus.NOT_FOUND)
+                .bodyJson().extractingPath("$.title").isEqualTo("Recurso no encontrado");
+    }
+
+    @Test
+    void eliminar_idempotente_devuelve204() {
+        UUID id = UUID.randomUUID();
+        given(consultarClienteUseCase.consultarPorClienteId(id))
+                .willReturn(Cliente.reconstruir(id, "ID-0001", "Nombre Prueba", GeneroPersona.FEMENINO,
+                        LocalDate.of(1990, 5, 20), "Calle Ejemplo 123", "555-0100", EstadoCliente.ELIMINADO, null));
+
+        assertThat(mvc.delete().uri("/api/clientes/{clienteId}", id))
+                .hasStatus(HttpStatus.NO_CONTENT);
     }
 
     private static String clienteJson(String identificacion, String fechaNacimiento) {

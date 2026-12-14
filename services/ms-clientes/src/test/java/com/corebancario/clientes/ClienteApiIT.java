@@ -68,6 +68,30 @@ class ClienteApiIT {
                 .bodyJson().extractingPath("$.nombre").isEqualTo("Nombre Actualizado");
     }
 
+    @Test
+    void eliminarCliente_devuelve204() {
+        String identificacion = identificacionAleatoria();
+        MvcTestResult creado = crearCliente(identificacion);
+        assertThat(creado).hasStatus(HttpStatus.CREATED);
+
+        URI location = URI.create(creado.getResponse().getHeader(HttpHeaders.LOCATION));
+        assertThat(mvc.delete().uri(location)).hasStatus(HttpStatus.NO_CONTENT);
+    }
+
+    @Test
+    void eliminarCliente_consultarDespues_devuelve200() {
+        String identificacion = identificacionAleatoria();
+        MvcTestResult creado = crearCliente(identificacion);
+        assertThat(creado).hasStatus(HttpStatus.CREATED);
+
+        URI location = URI.create(creado.getResponse().getHeader(HttpHeaders.LOCATION));
+        assertThat(mvc.delete().uri(location)).hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(mvc.get().uri(location))
+                .hasStatusOk()
+                .bodyJson().extractingPath("$.estado").isEqualTo("ELIMINADO");
+    }
+
     private MvcTestResult crearCliente(String identificacion) {
         return mvc.post().uri("/api/clientes")
                 .contentType(MediaType.APPLICATION_JSON)

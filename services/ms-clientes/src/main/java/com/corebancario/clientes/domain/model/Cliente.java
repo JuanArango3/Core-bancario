@@ -4,6 +4,7 @@ import com.corebancario.clientes.domain.exception.ReglaNegocioException;
 import lombok.Getter;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -20,12 +21,14 @@ public class Cliente extends Persona {
 
     private final UUID clienteId;
     private final EstadoCliente estado;
+    private final Instant eliminadoEn;
 
     private Cliente(UUID clienteId, String identificacion, String nombre, GeneroPersona genero, LocalDate fechaNacimiento,
-                    String direccion, String telefono, EstadoCliente estado) {
+                    String direccion, String telefono, EstadoCliente estado, Instant eliminadoEn) {
         super(identificacion, nombre, genero, fechaNacimiento, direccion, telefono);
         this.clienteId = clienteId;
         this.estado = estado;
+        this.eliminadoEn = eliminadoEn;
     }
 
     public Cliente actualizarDatosPersonales(DatosPersonales datosPersonales, Clock reloj) {
@@ -39,6 +42,14 @@ public class Cliente extends Persona {
         return validado(clienteId, datosPersonales, estado, reloj);
     }
 
+    public Cliente eliminar(Clock reloj) {
+        if (estado == EstadoCliente.ELIMINADO) {
+            return this; // Idempotente
+        }
+        return new Cliente(clienteId, getIdentificacion(), getNombre(), getGenero(), getFechaNacimiento(),
+                getDireccion(), getTelefono(), EstadoCliente.ELIMINADO, Instant.now(reloj));
+    }
+
     /**
      * Da de alta un cliente nuevo, activo. Además de las reglas de {@link Persona}, exige que sea mayor de edad.
      *
@@ -50,8 +61,8 @@ public class Cliente extends Persona {
 
     public static Cliente reconstruir(UUID clienteId, String identificacion, String nombre, GeneroPersona genero,
                                       LocalDate fechaNacimiento, String direccion, String telefono,
-                                      EstadoCliente estado) {
-        return new Cliente(clienteId, identificacion, nombre, genero, fechaNacimiento, direccion, telefono, estado);
+                                      EstadoCliente estado, Instant eliminadoEn) {
+        return new Cliente(clienteId, identificacion, nombre, genero, fechaNacimiento, direccion, telefono, estado, eliminadoEn);
     }
 
     private static Cliente validado(UUID clienteId, DatosPersonales datosPersonales, EstadoCliente estadoCliente, Clock reloj) {
@@ -64,7 +75,8 @@ public class Cliente extends Persona {
                 fechaNacimientoValida(datosPersonales.fechaNacimiento(), hoy),
                 requerido(datosPersonales.direccion(), "direccion"),
                 requerido(datosPersonales.telefono(), "telefono"),
-                estadoCliente);
+                estadoCliente,
+                null);
 
         if (cliente.edadEn(hoy) < EDAD_MINIMA) {
             throw new ReglaNegocioException("El cliente debe ser mayor de edad (" + EDAD_MINIMA + " años)");

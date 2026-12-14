@@ -91,7 +91,7 @@ class ClienteServiceTest {
         UUID clienteId = UUID.randomUUID();
         Cliente clienteExistente = Cliente.reconstruir(clienteId, "ID-0001", "Nombre Antiguo",
                 GeneroPersona.MASCULINO, LocalDate.of(1990, 5, 20), "Calle Vieja 456", "555-0200",
-                EstadoCliente.ACTIVO);
+                EstadoCliente.ACTIVO, null);
         given(clienteRepository.buscarPorClienteId(clienteId)).willReturn(Optional.of(clienteExistente));
         given(clienteRepository.guardar(any())).willAnswer(invocation -> invocation.getArgument(0));
 
@@ -106,5 +106,14 @@ class ClienteServiceTest {
         assertThat(clienteActualizado.getDireccion()).isEqualTo("Calle Nueva 789");
         assertThat(clienteActualizado.getTelefono()).isEqualTo("555-0300");
         verify(clienteRepository).guardar(clienteActualizado);
+    }
+
+    @Test
+    void eliminarCliente_fallaSiNoExiste() {
+        UUID clienteId = UUID.randomUUID();
+        given(clienteRepository.buscarPorClienteId(clienteId)).willReturn(Optional.empty());
+
+        assertThatThrownBy(() -> clienteService.eliminarCliente(clienteId))
+                .isInstanceOf(ClienteNoEncontradoException.class);
     }
 }
