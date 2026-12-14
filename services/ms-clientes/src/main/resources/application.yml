@@ -17,6 +17,8 @@ spring:
     consumer:
       group-id: ${spring.application.name}
       auto-offset-reset: earliest
+    producer:
+      acks: all
 
 server:
   port: ${SERVER_PORT:8081}
@@ -35,3 +37,9 @@ management:
 corebancario:
   # Zona horaria del negocio sin depender de la del servidor
   zona-horaria: ${ZONA_HORARIA:America/Bogota}
+  eventos:
+    # Un topic por agregado: creado/actualizado/eliminado de un mismo cliente mantienen su orden
+    topic-clientes: clientes.eventos
+  outbox:
+    # Cada cuanto se buscan eventos pendientes de enviar a Kafka
+    intervalo-ms: ${OUTBOX_INTERVALO_MS:500}

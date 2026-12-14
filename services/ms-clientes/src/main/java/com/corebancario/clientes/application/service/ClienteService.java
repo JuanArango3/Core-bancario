@@ -2,6 +2,10 @@ package com.corebancario.clientes.application.service;
 
 import com.corebancario.clientes.application.port.in.*;
 import com.corebancario.clientes.application.port.out.ClienteRepositoryPort;
+import com.corebancario.clientes.application.port.out.PublicadorEventosPort;
+import com.corebancario.clientes.domain.event.ClienteCambioDeEstado;
+import com.corebancario.clientes.domain.event.ClienteCambioDeNombre;
+import com.corebancario.clientes.domain.event.ClienteCreado;
 import com.corebancario.clientes.domain.exception.ClienteNoEncontradoException;
 import com.corebancario.clientes.domain.exception.ClienteYaExisteException;
 import com.corebancario.clientes.domain.model.Cliente;
@@ -18,6 +22,7 @@ public class ClienteService implements CrearClienteUseCase, ConsultarClienteUseC
         CambiarEstadoClienteUseCase, EliminarClienteUseCase {
 
     private final ClienteRepositoryPort clienteRepository;
+    private final PublicadorEventosPort publicadorEventos;
     private final Clock reloj;
 
     @Override
@@ -35,7 +40,9 @@ public class ClienteService implements CrearClienteUseCase, ConsultarClienteUseC
         if (clienteRepository.existePorIdentificacion(cliente.getIdentificacion())) {
             throw new ClienteYaExisteException(cliente.getIdentificacion());
         }
-        return clienteRepository.guardar(cliente);
+        Cliente guardado = clienteRepository.guardar(cliente);
+        publicadorEventos.publicar(ClienteCreado.de(guardado, reloj));
+        return guardado;
     }
 
     @Override
@@ -58,8 +65,13 @@ public class ClienteService implements CrearClienteUseCase, ConsultarClienteUseC
                 command.direccion(),
                 command.telefono()
         );
-        Cliente clienteActualizado = cliente.actualizarDatosPersonales(datosPersonales, reloj);
-        return clienteRepository.guardar(clienteActualizado);
+        Cliente clienteActualizado = clienteRepository.guardar(cliente.actualizarDatosPersonales(datosPersonales, reloj));
+
+        if (!cliente.getNombre().equals(clienteActualizado.getNombre())) {
+            publicadorEventos.publicar(ClienteCambioDeNombre.de(cliente, clienteActualizado, reloj));
+        }
+
+        return clienteActualizado;
     }
 
     @Override
@@ -67,8 +79,11 @@ public class ClienteService implements CrearClienteUseCase, ConsultarClienteUseC
     public void eliminarCliente(UUID clienteId) {
         Cliente cliente = clienteRepository.buscarPorClienteId(clienteId)
                 .orElseThrow(() -> new ClienteNoEncontradoException(clienteId));
-        Cliente clienteEliminado = cliente.eliminar(reloj);
-        clienteRepository.guardar(clienteEliminado);
+        Cliente clienteEliminado = clienteRepository.guardar(cliente.eliminar(reloj));
+
+        if (!cliente.getEstado().equals(EstadoCliente.ELIMINADO)) {
+            publicadorEventos.publicar(ClienteCambioDeEstado.de(cliente, clienteEliminado, reloj));
+        }
     }
 
     @Override
@@ -76,8 +91,12 @@ public class ClienteService implements CrearClienteUseCase, ConsultarClienteUseC
     public Cliente cambiarEstadoCliente(UUID clienteId, EstadoCliente nuevoEstado) {
         Cliente cliente = clienteRepository.buscarPorClienteId(clienteId)
                 .orElseThrow(() -> new ClienteNoEncontradoException(clienteId));
-        Cliente clienteConNuevoEstado = cliente.cambiarEstado(nuevoEstado, reloj);
-        clienteRepository.guardar(clienteConNuevoEstado);
+        Cliente clienteConNuevoEstado = clienteRepository.guardar(cliente.cambiarEstado(nuevoEstado, reloj));
+
+        if (!cliente.getEstado().equals(clienteConNuevoEstado.getEstado())) {
+            publicadorEventos.publicar(ClienteCambioDeEstado.de(cliente, clienteConNuevoEstado, reloj));
+        }
+
         return clienteConNuevoEstado;
     }
 }

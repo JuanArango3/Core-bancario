@@ -3,6 +3,8 @@ package com.corebancario.clientes.application.service;
 import com.corebancario.clientes.application.port.in.ActualizarDatosPersonalesCommand;
 import com.corebancario.clientes.application.port.in.CrearClienteCommand;
 import com.corebancario.clientes.application.port.out.ClienteRepositoryPort;
+import com.corebancario.clientes.application.port.out.PublicadorEventosPort;
+import com.corebancario.clientes.domain.event.ClienteCreado;
 import com.corebancario.clientes.domain.exception.ClienteNoEncontradoException;
 import com.corebancario.clientes.domain.exception.ClienteYaExisteException;
 import com.corebancario.clientes.domain.model.Cliente;
@@ -11,6 +13,7 @@ import com.corebancario.clientes.domain.model.GeneroPersona;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -31,8 +34,13 @@ import static org.mockito.Mockito.verify;
 @ExtendWith(MockitoExtension.class)
 class ClienteServiceTest {
 
+    private static final Clock RELOJ = Clock.fixed(Instant.parse("2026-06-15T12:00:00Z"), ZoneOffset.UTC);
+
     @Mock
     ClienteRepositoryPort clienteRepository;
+
+    @Mock
+    PublicadorEventosPort publicadorEventos;
 
     ClienteService clienteService;
 
@@ -41,8 +49,7 @@ class ClienteServiceTest {
 
     @BeforeEach
     void setUp() {
-        Clock reloj = Clock.fixed(Instant.parse("2026-06-15T12:00:00Z"), ZoneOffset.UTC);
-        clienteService = new ClienteService(clienteRepository, reloj);
+        clienteService = new ClienteService(clienteRepository, publicadorEventos, RELOJ);
     }
 
     @Test
@@ -57,12 +64,29 @@ class ClienteServiceTest {
     }
 
     @Test
+    void crear_publicaClienteCreado() {
+        given(clienteRepository.existePorIdentificacion("ID-0001")).willReturn(false);
+        given(clienteRepository.guardar(any())).willAnswer(invocation -> invocation.getArgument(0));
+
+        Cliente cliente = clienteService.crear(command);
+
+        ArgumentCaptor<ClienteCreado> evento = ArgumentCaptor.forClass(ClienteCreado.class);
+        verify(publicadorEventos).publicar(evento.capture());
+        assertThat(evento.getValue().eventoId()).isNotNull();
+        assertThat(evento.getValue().ocurridoEn()).isEqualTo(Instant.now(RELOJ));
+        assertThat(evento.getValue().clienteId()).isEqualTo(cliente.getClienteId());
+        assertThat(evento.getValue().nombre()).isEqualTo("Nombre Prueba");
+        assertThat(evento.getValue().estado()).isEqualTo(EstadoCliente.ACTIVO);
+    }
+
+    @Test
     void crear_fallaSiLaIdentificacionYaExiste() {
         given(clienteRepository.existePorIdentificacion("ID-0001")).willReturn(true);
 
         assertThatThrownBy(() -> clienteService.crear(command))
                 .isInstanceOf(ClienteYaExisteException.class);
         verify(clienteRepository, never()).guardar(any());
+        verify(publicadorEventos, never()).publicar(any());
     }
 
     @Test

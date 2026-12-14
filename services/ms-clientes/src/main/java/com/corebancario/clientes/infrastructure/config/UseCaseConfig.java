@@ -1,6 +1,7 @@
 package com.corebancario.clientes.infrastructure.config;
 
 import com.corebancario.clientes.application.port.out.ClienteRepositoryPort;
+import com.corebancario.clientes.application.port.out.PublicadorEventosPort;
 import com.corebancario.clientes.application.service.ClienteService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -19,7 +20,9 @@ class UseCaseConfig {
     }
 
     @Bean
-    ClienteService clienteService(ClienteRepositoryPort clienteRepositoryPort, Clock reloj) {
-        return new ClienteService(clienteRepositoryPort, reloj);
+    ClienteService clienteService(ClienteRepositoryPort clienteRepositoryPort,
+                                  PublicadorEventosPort publicadorEventosPort,
+                                  Clock reloj) {
+        return new ClienteService(clienteRepositoryPort, publicadorEventosPort, reloj);
     }
 }
