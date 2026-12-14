@@ -11,6 +11,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -120,6 +121,60 @@ class ClienteTest {
         assertThatThrownBy(() -> crearNacidoEl(nacimiento, Clock.fixed(instante, ZoneId.of("America/Bogota"))))
                 .isInstanceOf(ReglaNegocioException.class)
                 .hasMessageContaining("mayor de edad");
+    }
+
+    @Test
+    void actualizarDatosPersonales_actualizaDatosPersonales() {
+        Cliente cliente = crearCliente("ID-0001");
+        DatosPersonales nuevosDatos = new DatosPersonales(
+                "ID-0001",
+                "Nombre Actualizado",
+                GeneroPersona.MASCULINO,
+                FECHA_NACIMIENTO.minusYears(1),
+                "Calle Actualizada 456",
+                "555-0200"
+        );
+
+        Cliente clienteActualizado = cliente.actualizarDatosPersonales(nuevosDatos, RELOJ);
+
+        assertThat(clienteActualizado.getIdentificacion()).isEqualTo("ID-0001");
+        assertThat(clienteActualizado.getNombre()).isEqualTo("Nombre Actualizado");
+        assertThat(clienteActualizado.getGenero()).isEqualTo(GeneroPersona.MASCULINO);
+        assertThat(clienteActualizado.getFechaNacimiento()).isEqualTo(FECHA_NACIMIENTO.minusYears(1));
+        assertThat(clienteActualizado.getDireccion()).isEqualTo("Calle Actualizada 456");
+        assertThat(clienteActualizado.getTelefono()).isEqualTo("555-0200");
+    }
+
+    @Test
+    void actualizarDatosPersonales_noActualizaSiNoEstaActivo() {
+        Cliente cliente = Cliente.reconstruir(UUID.randomUUID(), "ID-0001", "Nombre Prueba",
+                GeneroPersona.FEMENINO, FECHA_NACIMIENTO, "Calle Ejemplo 123", "555-0100",
+                EstadoCliente.INACTIVO);
+
+        assertThatThrownBy(() -> cliente.actualizarDatosPersonales(new DatosPersonales(
+                "ID-0001",
+                "Nombre Actualizado",
+                GeneroPersona.MASCULINO,
+                FECHA_NACIMIENTO.minusYears(1),
+                "Calle Actualizada 456",
+                "555-0200"
+        ), RELOJ)).isInstanceOf(ReglaNegocioException.class)
+                .hasMessageContaining("No se pueden actualizar los datos de un cliente que no está activo");
+    }
+
+    @Test
+    void actualizarDatosPersonales_noActualizaSiIdentificacionNoCoincide() {
+        Cliente cliente = crearCliente("ID-0001");
+
+        assertThatThrownBy(() -> cliente.actualizarDatosPersonales(new DatosPersonales(
+                "ID-0002",
+                "Nombre Actualizado",
+                GeneroPersona.MASCULINO,
+                FECHA_NACIMIENTO.minusYears(1),
+                "Calle Actualizada 456",
+                "555-0200"
+        ), RELOJ)).isInstanceOf(ReglaNegocioException.class)
+                .hasMessageContaining("La identificación del cliente no coincide");
     }
 
     private static Cliente crearCliente(String identificacion) {

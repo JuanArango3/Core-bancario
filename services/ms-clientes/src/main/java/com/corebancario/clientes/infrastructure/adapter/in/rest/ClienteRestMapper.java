@@ -1,15 +1,23 @@
 package com.corebancario.clientes.infrastructure.adapter.in.rest;
 
+import com.corebancario.clientes.application.port.in.ActualizarDatosPersonalesCommand;
 import com.corebancario.clientes.application.port.in.CrearClienteCommand;
 import com.corebancario.clientes.domain.model.Cliente;
+
+import java.util.UUID;
 
 final class ClienteRestMapper {
 
     private ClienteRestMapper() {
     }
 
-    static CrearClienteCommand toCommand(CrearClienteRequest request) {
+    static CrearClienteCommand toCrearClienteCommand(CrearClienteRequest request) {
         return new CrearClienteCommand(request.identificacion(), request.nombre(), request.genero(),
+                request.fechaNacimiento(), request.direccion(), request.telefono());
+    }
+
+    static ActualizarDatosPersonalesCommand toActualizarDatosPersonalesCommand(UUID clienteId, ActualizarDatosPersonalesRequest request) {
+        return new ActualizarDatosPersonalesCommand(clienteId, request.nombre(), request.genero(),
                 request.fechaNacimiento(), request.direccion(), request.telefono());
     }
 

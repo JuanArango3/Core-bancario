@@ -28,6 +28,17 @@ public class Cliente extends Persona {
         this.estado = estado;
     }
 
+    public Cliente actualizarDatosPersonales(DatosPersonales datosPersonales, Clock reloj) {
+        if (estado != EstadoCliente.ACTIVO) {
+            throw new ReglaNegocioException("No se pueden actualizar los datos de un cliente que no está activo");
+        }
+
+        if (!datosPersonales.identificacion().equals(this.getIdentificacion())) {
+            throw new ReglaNegocioException("La identificación del cliente no coincide");
+        }
+        return validado(clienteId, datosPersonales, estado, reloj);
+    }
+
     /**
      * Da de alta un cliente nuevo, activo. Además de las reglas de {@link Persona}, exige que sea mayor de edad.
      *

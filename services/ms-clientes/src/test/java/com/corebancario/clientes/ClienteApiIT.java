@@ -45,6 +45,29 @@ class ClienteApiIT {
         assertThat(crearCliente(identificacion)).hasStatus(HttpStatus.CONFLICT);
     }
 
+    @Test
+    void consultarClienteNoExistente_devuelve404() {
+        UUID id = UUID.randomUUID();
+        assertThat(mvc.get().uri("/api/clientes/" + id)).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void actualizarDatosPersonales_devuelve200() {
+        String identificacion = identificacionAleatoria();
+        MvcTestResult creado = crearCliente(identificacion);
+        assertThat(creado).hasStatus(HttpStatus.CREATED);
+
+        URI location = URI.create(creado.getResponse().getHeader(HttpHeaders.LOCATION));
+        assertThat(mvc.put().uri(location)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"nombre": "Nombre Actualizado", "genero": "MASCULINO",
+                         "fechaNacimiento": "1990-05-20", "direccion": "Calle Actualizada 456", "telefono": "555-0200"}
+                        """))
+                .hasStatusOk()
+                .bodyJson().extractingPath("$.nombre").isEqualTo("Nombre Actualizado");
+    }
+
     private MvcTestResult crearCliente(String identificacion) {
         return mvc.post().uri("/api/clientes")
                 .contentType(MediaType.APPLICATION_JSON)

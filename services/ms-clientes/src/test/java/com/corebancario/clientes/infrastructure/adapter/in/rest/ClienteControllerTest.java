@@ -1,5 +1,6 @@
 package com.corebancario.clientes.infrastructure.adapter.in.rest;
 
+import com.corebancario.clientes.application.port.in.ActualizarDatosPersonalesUseCase;
 import com.corebancario.clientes.application.port.in.ConsultarClienteUseCase;
 import com.corebancario.clientes.application.port.in.CrearClienteUseCase;
 import com.corebancario.clientes.domain.exception.ClienteNoEncontradoException;
@@ -33,6 +34,9 @@ class ClienteControllerTest {
 
     @MockitoBean
     ConsultarClienteUseCase consultarClienteUseCase;
+
+    @MockitoBean
+    ActualizarDatosPersonalesUseCase actualizarDatosPersonalesUseCase;
 
     @Test
     void crear_devuelve201ConLocation() {

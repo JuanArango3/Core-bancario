@@ -1,10 +1,12 @@
 package com.corebancario.clientes.application.service;
 
+import com.corebancario.clientes.application.port.in.ActualizarDatosPersonalesCommand;
 import com.corebancario.clientes.application.port.in.CrearClienteCommand;
 import com.corebancario.clientes.application.port.out.ClienteRepositoryPort;
 import com.corebancario.clientes.domain.exception.ClienteNoEncontradoException;
 import com.corebancario.clientes.domain.exception.ClienteYaExisteException;
 import com.corebancario.clientes.domain.model.Cliente;
+import com.corebancario.clientes.domain.model.EstadoCliente;
 import com.corebancario.clientes.domain.model.GeneroPersona;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -70,5 +72,39 @@ class ClienteServiceTest {
 
         assertThatThrownBy(() -> clienteService.consultarPorClienteId(clienteId))
                 .isInstanceOf(ClienteNoEncontradoException.class);
+    }
+
+    @Test
+    void actualizarDatosPersonales_fallaSiNoExiste() {
+        UUID clienteId = UUID.randomUUID();
+        given(clienteRepository.buscarPorClienteId(clienteId)).willReturn(Optional.empty());
+
+        assertThatThrownBy(() -> clienteService.actualizarDatosPersonales(
+                new ActualizarDatosPersonalesCommand(
+                        clienteId, "Nombre Prueba", GeneroPersona.FEMENINO,
+                        LocalDate.of(1990, 5, 20), "Calle Ejemplo 123", "555-0100")))
+                .isInstanceOf(ClienteNoEncontradoException.class);
+    }
+
+    @Test
+    void actualizarDatosPersonales_actualizaSiExiste() {
+        UUID clienteId = UUID.randomUUID();
+        Cliente clienteExistente = Cliente.reconstruir(clienteId, "ID-0001", "Nombre Antiguo",
+                GeneroPersona.MASCULINO, LocalDate.of(1990, 5, 20), "Calle Vieja 456", "555-0200",
+                EstadoCliente.ACTIVO);
+        given(clienteRepository.buscarPorClienteId(clienteId)).willReturn(Optional.of(clienteExistente));
+        given(clienteRepository.guardar(any())).willAnswer(invocation -> invocation.getArgument(0));
+
+        ActualizarDatosPersonalesCommand command = new ActualizarDatosPersonalesCommand(
+                clienteId, "Nombre Nuevo", GeneroPersona.FEMENINO,
+                LocalDate.of(1990, 5, 20), "Calle Nueva 789", "555-0300");
+        Cliente clienteActualizado = clienteService.actualizarDatosPersonales(command);
+
+        assertThat(clienteActualizado.getIdentificacion()).isEqualTo("ID-0001");
+        assertThat(clienteActualizado.getNombre()).isEqualTo("Nombre Nuevo");
+        assertThat(clienteActualizado.getGenero()).isEqualTo(GeneroPersona.FEMENINO);
+        assertThat(clienteActualizado.getDireccion()).isEqualTo("Calle Nueva 789");
+        assertThat(clienteActualizado.getTelefono()).isEqualTo("555-0300");
+        verify(clienteRepository).guardar(clienteActualizado);
     }
 }

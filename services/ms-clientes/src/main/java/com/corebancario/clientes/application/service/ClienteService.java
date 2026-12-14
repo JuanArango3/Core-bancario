@@ -13,7 +13,7 @@ import java.time.Clock;
 import java.util.UUID;
 
 @RequiredArgsConstructor
-public class ClienteService implements CrearClienteUseCase, ConsultarClienteUseCase {
+public class ClienteService implements CrearClienteUseCase, ConsultarClienteUseCase, ActualizarDatosPersonalesUseCase {
 
     private final ClienteRepositoryPort clienteRepository;
     private final Clock reloj;
@@ -41,5 +41,22 @@ public class ClienteService implements CrearClienteUseCase, ConsultarClienteUseC
     public Cliente consultarPorClienteId(UUID clienteId) {
         return clienteRepository.buscarPorClienteId(clienteId)
                 .orElseThrow(() -> new ClienteNoEncontradoException(clienteId));
+    }
+
+    @Override
+    @Transactional
+    public Cliente actualizarDatosPersonales(ActualizarDatosPersonalesCommand command) {
+        Cliente cliente = clienteRepository.buscarPorClienteId(command.clienteId())
+                .orElseThrow(() -> new ClienteNoEncontradoException(command.clienteId()));
+        DatosPersonales datosPersonales = new DatosPersonales(
+                cliente.getIdentificacion(),
+                command.nombre(),
+                command.genero(),
+                command.fechaNacimiento(),
+                command.direccion(),
+                command.telefono()
+        );
+        Cliente clienteActualizado = cliente.actualizarDatosPersonales(datosPersonales, reloj);
+        return clienteRepository.guardar(clienteActualizado);
     }
 }
