@@ -4,6 +4,7 @@ import com.corebancario.clientes.domain.exception.RecursoDuplicadoException;
 import com.corebancario.clientes.domain.exception.RecursoNoEncontradoException;
 import com.corebancario.clientes.domain.exception.ReglaNegocioException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -32,6 +33,12 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail handleIntegridad(DataIntegrityViolationException ex) {
         return problema(HttpStatus.CONFLICT, "Conflicto de datos",
                 "La operación entra en conflicto con datos existentes");
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    ProblemDetail handleOptimisticLocking(OptimisticLockingFailureException ex) {
+        return problema(HttpStatus.CONFLICT, "Conflicto de concurrencia",
+                "La operación no se pudo completar debido a un conflicto de concurrencia");
     }
 
     private static ProblemDetail problema(HttpStatus status, String titulo, String detalle) {
