@@ -1,4 +1,4 @@
-package com.corebancario.clientes.infrastructure.adapter.in.rest;
+package com.corebancario.clientes.infrastructure.adapter.in.rest.request;
 
 import com.corebancario.clientes.domain.model.GeneroPersona;
 import jakarta.validation.constraints.NotBlank;

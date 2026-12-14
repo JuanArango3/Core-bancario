@@ -3,6 +3,9 @@ package com.corebancario.clientes.infrastructure.adapter.in.rest;
 import com.corebancario.clientes.application.port.in.ActualizarDatosPersonalesCommand;
 import com.corebancario.clientes.application.port.in.CrearClienteCommand;
 import com.corebancario.clientes.domain.model.Cliente;
+import com.corebancario.clientes.infrastructure.adapter.in.rest.request.ActualizarDatosPersonalesRequest;
+import com.corebancario.clientes.infrastructure.adapter.in.rest.request.CrearClienteRequest;
+import com.corebancario.clientes.infrastructure.adapter.in.rest.response.ClienteResponse;
 
 import java.util.UUID;
 

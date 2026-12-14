@@ -1,4 +1,4 @@
-package com.corebancario.clientes.infrastructure.adapter.in.rest;
+package com.corebancario.clientes.infrastructure.adapter.in.rest.response;
 
 import com.corebancario.clientes.domain.model.EstadoCliente;
 import com.corebancario.clientes.domain.model.GeneroPersona;
