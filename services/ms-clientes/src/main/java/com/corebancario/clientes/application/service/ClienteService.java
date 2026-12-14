@@ -6,6 +6,7 @@ import com.corebancario.clientes.application.port.out.PublicadorEventosPort;
 import com.corebancario.clientes.domain.event.ClienteCambioDeEstado;
 import com.corebancario.clientes.domain.event.ClienteCambioDeNombre;
 import com.corebancario.clientes.domain.event.ClienteCreado;
+import com.corebancario.clientes.domain.event.ClienteEliminado;
 import com.corebancario.clientes.domain.exception.ClienteNoEncontradoException;
 import com.corebancario.clientes.domain.exception.ClienteYaExisteException;
 import com.corebancario.clientes.domain.model.Cliente;
@@ -80,10 +81,7 @@ public class ClienteService implements CrearClienteUseCase, ConsultarClienteUseC
         Cliente cliente = clienteRepository.buscarPorClienteId(clienteId)
                 .orElseThrow(() -> new ClienteNoEncontradoException(clienteId));
         Cliente clienteEliminado = clienteRepository.guardar(cliente.eliminar(reloj));
-
-        if (!cliente.getEstado().equals(EstadoCliente.ELIMINADO)) {
-            publicadorEventos.publicar(ClienteCambioDeEstado.de(cliente, clienteEliminado, reloj));
-        }
+        publicarCambioDeEstado(cliente, clienteEliminado);
     }
 
     @Override
@@ -92,11 +90,18 @@ public class ClienteService implements CrearClienteUseCase, ConsultarClienteUseC
         Cliente cliente = clienteRepository.buscarPorClienteId(clienteId)
                 .orElseThrow(() -> new ClienteNoEncontradoException(clienteId));
         Cliente clienteConNuevoEstado = clienteRepository.guardar(cliente.cambiarEstado(nuevoEstado, reloj));
-
-        if (!cliente.getEstado().equals(clienteConNuevoEstado.getEstado())) {
-            publicadorEventos.publicar(ClienteCambioDeEstado.de(cliente, clienteConNuevoEstado, reloj));
-        }
-
+        publicarCambioDeEstado(cliente, clienteConNuevoEstado);
         return clienteConNuevoEstado;
+    }
+    
+    private void publicarCambioDeEstado(Cliente anterior, Cliente nuevo) {
+        if (anterior.getEstado() == nuevo.getEstado()) {
+            return;
+        }
+        if (nuevo.getEstado() == EstadoCliente.ELIMINADO) {
+            publicadorEventos.publicar(ClienteEliminado.de(nuevo));
+        } else {
+            publicadorEventos.publicar(ClienteCambioDeEstado.de(anterior, nuevo, reloj));
+        }
     }
 }

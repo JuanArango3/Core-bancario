@@ -4,10 +4,12 @@ import com.corebancario.clientes.application.port.out.PublicadorEventosPort;
 import com.corebancario.clientes.domain.event.ClienteCambioDeEstado;
 import com.corebancario.clientes.domain.event.ClienteCambioDeNombre;
 import com.corebancario.clientes.domain.event.ClienteCreado;
+import com.corebancario.clientes.domain.event.ClienteEliminado;
 import com.corebancario.clientes.domain.event.EventoCliente;
 import com.corebancario.clientes.infrastructure.adapter.out.mensajeria.mensaje.ClienteCambioDeEstadoMensaje;
 import com.corebancario.clientes.infrastructure.adapter.out.mensajeria.mensaje.ClienteCambioDeNombreMensaje;
 import com.corebancario.clientes.infrastructure.adapter.out.mensajeria.mensaje.ClienteCreadoMensaje;
+import com.corebancario.clientes.infrastructure.adapter.out.mensajeria.mensaje.ClienteEliminadoMensaje;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -59,6 +61,8 @@ class OutboxPublicadorEventosAdapter implements PublicadorEventosPort {
                     new ClienteCambioDeEstadoMensaje(e.eventoId(), e.ocurridoEn(), e.clienteId(), e.anterior().name(), e.nuevo().name()));
             case ClienteCambioDeNombre e -> new Mensaje("ClienteCambioDeNombre",
                     new ClienteCambioDeNombreMensaje(e.eventoId(), e.ocurridoEn(), e.clienteId(), e.anteriorNombre(), e.nuevoNombre()));
+            case ClienteEliminado e -> new Mensaje("ClienteEliminado",
+                    new ClienteEliminadoMensaje(e.eventoId(), e.ocurridoEn(), e.clienteId()));
         };
     }
 

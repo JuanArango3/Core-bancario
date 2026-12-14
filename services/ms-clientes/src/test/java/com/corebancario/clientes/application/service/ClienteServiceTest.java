@@ -5,6 +5,7 @@ import com.corebancario.clientes.application.port.in.CrearClienteCommand;
 import com.corebancario.clientes.application.port.out.ClienteRepositoryPort;
 import com.corebancario.clientes.application.port.out.PublicadorEventosPort;
 import com.corebancario.clientes.domain.event.ClienteCreado;
+import com.corebancario.clientes.domain.event.ClienteEliminado;
 import com.corebancario.clientes.domain.exception.ClienteNoEncontradoException;
 import com.corebancario.clientes.domain.exception.ClienteYaExisteException;
 import com.corebancario.clientes.domain.model.Cliente;
@@ -142,6 +143,43 @@ class ClienteServiceTest {
     }
 
     @Test
+    void eliminarCliente_publicaClienteEliminado() {
+        UUID clienteId = UUID.randomUUID();
+        given(clienteRepository.buscarPorClienteId(clienteId)).willReturn(Optional.of(cliente(clienteId, EstadoCliente.ACTIVO)));
+        given(clienteRepository.guardar(any())).willAnswer(invocation -> invocation.getArgument(0));
+
+        clienteService.eliminarCliente(clienteId);
+
+        ArgumentCaptor<ClienteEliminado> evento = ArgumentCaptor.forClass(ClienteEliminado.class);
+        verify(publicadorEventos).publicar(evento.capture());
+        assertThat(evento.getValue().eventoId()).isNotNull();
+        assertThat(evento.getValue().ocurridoEn()).isEqualTo(Instant.now(RELOJ));
+        assertThat(evento.getValue().clienteId()).isEqualTo(clienteId);
+    }
+
+    @Test
+    void eliminarCliente_yaEliminado_noPublicaNada() {
+        UUID clienteId = UUID.randomUUID();
+        given(clienteRepository.buscarPorClienteId(clienteId)).willReturn(Optional.of(cliente(clienteId, EstadoCliente.ELIMINADO)));
+        given(clienteRepository.guardar(any())).willAnswer(invocation -> invocation.getArgument(0));
+
+        clienteService.eliminarCliente(clienteId);
+
+        verify(publicadorEventos, never()).publicar(any());
+    }
+
+    @Test
+    void cambiarEstadoCliente_aEliminado_publicaClienteEliminado() {
+        UUID clienteId = UUID.randomUUID();
+        given(clienteRepository.buscarPorClienteId(clienteId)).willReturn(Optional.of(cliente(clienteId, EstadoCliente.ACTIVO)));
+        given(clienteRepository.guardar(any())).willAnswer(invocation -> invocation.getArgument(0));
+
+        clienteService.cambiarEstadoCliente(clienteId, EstadoCliente.ELIMINADO);
+
+        verify(publicadorEventos).publicar(any(ClienteEliminado.class));
+    }
+
+    @Test
     void cambiarEstadoCliente_fallaSiNoExiste() {
         UUID clienteId = UUID.randomUUID();
         given(clienteRepository.buscarPorClienteId(clienteId)).willReturn(Optional.empty());
@@ -163,5 +201,11 @@ class ClienteServiceTest {
 
         assertThat(clienteInactivo.getEstado()).isEqualTo(EstadoCliente.INACTIVO);
         verify(clienteRepository).guardar(clienteInactivo);
+    }
+
+    private static Cliente cliente(UUID clienteId, EstadoCliente estado) {
+        Instant eliminadoEn = estado == EstadoCliente.ELIMINADO ? Instant.now(RELOJ) : null;
+        return Cliente.reconstruir(clienteId, "ID-0001", "Nombre Prueba", GeneroPersona.FEMENINO,
+                LocalDate.of(1990, 5, 20), "Calle Ejemplo 123", "555-0100", estado, eliminadoEn);
     }
 }

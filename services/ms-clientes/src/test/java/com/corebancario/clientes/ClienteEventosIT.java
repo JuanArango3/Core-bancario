@@ -84,19 +84,19 @@ class ClienteEventosIT {
     }
 
     @Test
-    void eliminarCliente_publicaClienteCambioDeEstadoAEliminado() {
+    void eliminarCliente_publicaClienteEliminado() {
         String clienteId = crearCliente();
 
         assertThat(mvc.delete().uri("/api/clientes/" + clienteId)).hasStatus(HttpStatus.NO_CONTENT);
 
         List<ConsumerRecord<String, String>> mensajes = esperarMensajes(clienteId, 2);
         assertThat(mensajes).extracting(m -> header(m, "tipo-evento"))
-                .containsExactly("ClienteCreado", "ClienteCambioDeEstado");
+                .containsExactly("ClienteCreado", "ClienteEliminado");
 
         DocumentContext payload = JsonPath.parse(mensajes.get(1).value());
+        assertThat(payload.read("$.eventoId", String.class)).isEqualTo(header(mensajes.get(1), "evento-id"));
         assertThat(payload.read("$.clienteId", String.class)).isEqualTo(clienteId);
-        assertThat(payload.read("$.estadoAnterior", String.class)).isEqualTo("ACTIVO");
-        assertThat(payload.read("$.estadoNuevo", String.class)).isEqualTo("ELIMINADO");
+        assertThat(payload.read("$.ocurridoEn", String.class)).isNotBlank();
     }
 
     private String crearCliente() {
