@@ -3,7 +3,7 @@ package com.corebancario.clientes.infrastructure.adapter.in.rest;
 import com.corebancario.clientes.application.port.in.*;
 import com.corebancario.clientes.domain.model.Cliente;
 import com.corebancario.clientes.domain.model.EstadoCliente;
-import com.corebancario.clientes.infrastructure.adapter.in.rest.request.ActualizarDatosPersonalesRequest;
+import com.corebancario.clientes.infrastructure.adapter.in.rest.request.ActualizarClienteRequest;
 import com.corebancario.clientes.infrastructure.adapter.in.rest.request.CrearClienteRequest;
 import com.corebancario.clientes.infrastructure.adapter.in.rest.response.ClienteResponse;
 import jakarta.validation.Valid;
@@ -22,7 +22,7 @@ class ClienteController {
 
     private final CrearClienteUseCase crearClienteUseCase;
     private final ConsultarClienteUseCase consultarClienteUseCase;
-    private final ActualizarDatosPersonalesUseCase actualizarDatosPersonalesUseCase;
+    private final ActualizarClienteUseCase actualizarClienteUseCase;
     private final CambiarEstadoClienteUseCase cambiarEstadoClienteUseCase;
     private final EliminarClienteUseCase eliminarClienteUseCase;
 
@@ -42,10 +42,10 @@ class ClienteController {
     }
 
     @PutMapping("/{clienteId}")
-    ClienteResponse actualizarDatosPersonales(@PathVariable UUID clienteId,
-                                              @Valid @RequestBody ActualizarDatosPersonalesRequest request) {
-        Cliente cliente = actualizarDatosPersonalesUseCase
-                .actualizarDatosPersonales(ClienteRestMapper.toActualizarDatosPersonalesCommand(clienteId, request));
+    ClienteResponse actualizar(@PathVariable UUID clienteId,
+                                              @Valid @RequestBody ActualizarClienteRequest request) {
+        Cliente cliente = actualizarClienteUseCase
+                .actualizar(ClienteRestMapper.toActualizarClienteCommand(clienteId, request));
         return ClienteRestMapper.toResponse(cliente);
     }
 

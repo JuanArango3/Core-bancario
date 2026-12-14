@@ -1,6 +1,6 @@
 package com.corebancario.clientes.application.service;
 
-import com.corebancario.clientes.application.port.in.ActualizarDatosPersonalesCommand;
+import com.corebancario.clientes.application.port.in.ActualizarClienteCommand;
 import com.corebancario.clientes.application.port.in.CrearClienteCommand;
 import com.corebancario.clientes.application.port.out.ClienteRepositoryPort;
 import com.corebancario.clientes.application.port.out.PublicadorEventosPort;
@@ -9,6 +9,7 @@ import com.corebancario.clientes.domain.event.ClienteEliminado;
 import com.corebancario.clientes.domain.exception.ClienteNoEncontradoException;
 import com.corebancario.clientes.domain.exception.ClienteYaExisteException;
 import com.corebancario.clientes.domain.model.Cliente;
+import com.corebancario.clientes.domain.model.CodificadorContrasena;
 import com.corebancario.clientes.domain.model.EstadoCliente;
 import com.corebancario.clientes.domain.model.GeneroPersona;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,6 +37,7 @@ import static org.mockito.Mockito.verify;
 class ClienteServiceTest {
 
     private static final Clock RELOJ = Clock.fixed(Instant.parse("2026-06-15T12:00:00Z"), ZoneOffset.UTC);
+    private static final CodificadorContrasena CODIFICADOR = plana -> "hash-" + plana;
 
     @Mock
     ClienteRepositoryPort clienteRepository;
@@ -46,11 +48,11 @@ class ClienteServiceTest {
     ClienteService clienteService;
 
     private final CrearClienteCommand command = new CrearClienteCommand("ID-0001", "Nombre Prueba",
-            GeneroPersona.FEMENINO, LocalDate.of(1990, 5, 20), "Calle Ejemplo 123", "555-0100");
+            GeneroPersona.FEMENINO, LocalDate.of(1990, 5, 20), "Calle Ejemplo 123", "555-0100", "1234");
 
     @BeforeEach
     void setUp() {
-        clienteService = new ClienteService(clienteRepository, publicadorEventos, RELOJ);
+        clienteService = new ClienteService(clienteRepository, publicadorEventos, CODIFICADOR, RELOJ);
     }
 
     @Test
@@ -61,6 +63,7 @@ class ClienteServiceTest {
         Cliente cliente = clienteService.crear(command);
 
         assertThat(cliente.getIdentificacion()).isEqualTo("ID-0001");
+        assertThat(cliente.getContrasena()).isEqualTo("hash-1234");
         verify(clienteRepository).guardar(cliente);
     }
 
@@ -100,36 +103,37 @@ class ClienteServiceTest {
     }
 
     @Test
-    void actualizarDatosPersonales_fallaSiNoExiste() {
+    void actualizarCliente_fallaSiNoExiste() {
         UUID clienteId = UUID.randomUUID();
         given(clienteRepository.buscarPorClienteId(clienteId)).willReturn(Optional.empty());
 
-        assertThatThrownBy(() -> clienteService.actualizarDatosPersonales(
-                new ActualizarDatosPersonalesCommand(
+        assertThatThrownBy(() -> clienteService.actualizar(
+                new ActualizarClienteCommand(
                         clienteId, "Nombre Prueba", GeneroPersona.FEMENINO,
-                        LocalDate.of(1990, 5, 20), "Calle Ejemplo 123", "555-0100")))
+                        LocalDate.of(1990, 5, 20), "Calle Ejemplo 123", "555-0100", "1234")))
                 .isInstanceOf(ClienteNoEncontradoException.class);
     }
 
     @Test
-    void actualizarDatosPersonales_actualizaSiExiste() {
+    void actualizarCliente_actualizaSiExiste() {
         UUID clienteId = UUID.randomUUID();
         Cliente clienteExistente = Cliente.reconstruir(clienteId, "ID-0001", "Nombre Antiguo",
-                GeneroPersona.MASCULINO, LocalDate.of(1990, 5, 20), "Calle Vieja 456", "555-0200",
+                GeneroPersona.MASCULINO, LocalDate.of(1990, 5, 20), "Calle Vieja 456", "555-0200", "hash-0000",
                 EstadoCliente.ACTIVO, null);
         given(clienteRepository.buscarPorClienteId(clienteId)).willReturn(Optional.of(clienteExistente));
         given(clienteRepository.guardar(any())).willAnswer(invocation -> invocation.getArgument(0));
 
-        ActualizarDatosPersonalesCommand command = new ActualizarDatosPersonalesCommand(
+        ActualizarClienteCommand command = new ActualizarClienteCommand(
                 clienteId, "Nombre Nuevo", GeneroPersona.FEMENINO,
-                LocalDate.of(1990, 5, 20), "Calle Nueva 789", "555-0300");
-        Cliente clienteActualizado = clienteService.actualizarDatosPersonales(command);
+                LocalDate.of(1990, 5, 20), "Calle Nueva 789", "555-0300", "5678");
+        Cliente clienteActualizado = clienteService.actualizar(command);
 
         assertThat(clienteActualizado.getIdentificacion()).isEqualTo("ID-0001");
         assertThat(clienteActualizado.getNombre()).isEqualTo("Nombre Nuevo");
         assertThat(clienteActualizado.getGenero()).isEqualTo(GeneroPersona.FEMENINO);
         assertThat(clienteActualizado.getDireccion()).isEqualTo("Calle Nueva 789");
         assertThat(clienteActualizado.getTelefono()).isEqualTo("555-0300");
+        assertThat(clienteActualizado.getContrasena()).isEqualTo("hash-5678");
         verify(clienteRepository).guardar(clienteActualizado);
     }
 
@@ -192,7 +196,7 @@ class ClienteServiceTest {
     void cambiarEstadoCliente_cambiaEstado() {
         UUID clienteId = UUID.randomUUID();
         Cliente clienteExistente = Cliente.reconstruir(clienteId, "ID-0001", "Nombre Prueba",
-                GeneroPersona.FEMENINO, LocalDate.of(1990, 5, 20), "Calle Ejemplo 123", "555-0100",
+                GeneroPersona.FEMENINO, LocalDate.of(1990, 5, 20), "Calle Ejemplo 123", "555-0100", "hash-0000",
                 EstadoCliente.ACTIVO, null);
         given(clienteRepository.buscarPorClienteId(clienteId)).willReturn(Optional.of(clienteExistente));
         given(clienteRepository.guardar(any())).willAnswer(invocation -> invocation.getArgument(0));
@@ -206,6 +210,6 @@ class ClienteServiceTest {
     private static Cliente cliente(UUID clienteId, EstadoCliente estado) {
         Instant eliminadoEn = estado == EstadoCliente.ELIMINADO ? Instant.now(RELOJ) : null;
         return Cliente.reconstruir(clienteId, "ID-0001", "Nombre Prueba", GeneroPersona.FEMENINO,
-                LocalDate.of(1990, 5, 20), "Calle Ejemplo 123", "555-0100", estado, eliminadoEn);
+                LocalDate.of(1990, 5, 20), "Calle Ejemplo 123", "555-0100", "hash-0000", estado, eliminadoEn);
     }
 }

@@ -9,7 +9,8 @@ final class ClientePersistenceMapper {
 
     static Cliente toDomain(ClienteEntity entity) {
         return Cliente.reconstruir(entity.getClienteId(), entity.getIdentificacion(), entity.getNombre(), entity.getGenero(),
-                entity.getFechaNacimiento(), entity.getDireccion(), entity.getTelefono(), entity.getEstado(), entity.getEliminadoEn());
+                entity.getFechaNacimiento(), entity.getDireccion(), entity.getTelefono(), entity.getContrasena(), entity.getEstado(),
+                entity.getEliminadoEn());
     }
 
     static ClienteEntity toEntity(Cliente cliente, ClienteEntity target) {
@@ -20,6 +21,7 @@ final class ClientePersistenceMapper {
         target.setFechaNacimiento(cliente.getFechaNacimiento());
         target.setDireccion(cliente.getDireccion());
         target.setTelefono(cliente.getTelefono());
+        target.setContrasena(cliente.getContrasena());
         target.setEstado(cliente.getEstado());
         target.setEliminadoEn(cliente.getEliminadoEn());
         return target;

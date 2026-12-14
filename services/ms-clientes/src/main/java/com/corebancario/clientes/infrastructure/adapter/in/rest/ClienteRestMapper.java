@@ -1,9 +1,9 @@
 package com.corebancario.clientes.infrastructure.adapter.in.rest;
 
-import com.corebancario.clientes.application.port.in.ActualizarDatosPersonalesCommand;
+import com.corebancario.clientes.application.port.in.ActualizarClienteCommand;
 import com.corebancario.clientes.application.port.in.CrearClienteCommand;
 import com.corebancario.clientes.domain.model.Cliente;
-import com.corebancario.clientes.infrastructure.adapter.in.rest.request.ActualizarDatosPersonalesRequest;
+import com.corebancario.clientes.infrastructure.adapter.in.rest.request.ActualizarClienteRequest;
 import com.corebancario.clientes.infrastructure.adapter.in.rest.request.CrearClienteRequest;
 import com.corebancario.clientes.infrastructure.adapter.in.rest.response.ClienteResponse;
 
@@ -16,12 +16,12 @@ final class ClienteRestMapper {
 
     static CrearClienteCommand toCrearClienteCommand(CrearClienteRequest request) {
         return new CrearClienteCommand(request.identificacion(), request.nombre(), request.genero(),
-                request.fechaNacimiento(), request.direccion(), request.telefono());
+                request.fechaNacimiento(), request.direccion(), request.telefono(), request.contrasena());
     }
 
-    static ActualizarDatosPersonalesCommand toActualizarDatosPersonalesCommand(UUID clienteId, ActualizarDatosPersonalesRequest request) {
-        return new ActualizarDatosPersonalesCommand(clienteId, request.nombre(), request.genero(),
-                request.fechaNacimiento(), request.direccion(), request.telefono());
+    static ActualizarClienteCommand toActualizarClienteCommand(UUID clienteId, ActualizarClienteRequest request) {
+        return new ActualizarClienteCommand(clienteId, request.nombre(), request.genero(),
+                request.fechaNacimiento(), request.direccion(), request.telefono(), request.contrasena());
     }
 
     static ClienteResponse toResponse(Cliente cliente) {

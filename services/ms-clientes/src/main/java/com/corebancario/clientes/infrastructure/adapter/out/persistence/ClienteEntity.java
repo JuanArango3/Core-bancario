@@ -26,6 +26,10 @@ class ClienteEntity extends PersonaEntity {
     @Column(nullable = false, unique = true)
     private UUID clienteId;
 
+    /** Hash de la contraseña. */
+    @Column(nullable = false, length = 100)
+    private String contrasena;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private EstadoCliente estado;

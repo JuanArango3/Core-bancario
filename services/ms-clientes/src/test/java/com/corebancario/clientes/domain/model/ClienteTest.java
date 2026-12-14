@@ -17,6 +17,9 @@ class ClienteTest {
     private static final LocalDate HOY = LocalDate.of(2026, 6, 15);
     private static final Clock RELOJ = relojEn(HOY);
     private static final LocalDate FECHA_NACIMIENTO = LocalDate.of(1990, 5, 20);
+    private static final String CONTRASENA = "1234";
+    /** Codificador falso y determinista: permite comprobar que se guarda el resultado de codificar. */
+    private static final CodificadorContrasena CODIFICADOR = plana -> "hash-" + plana;
 
     @Test
     void clienteEsUnaPersona() {
@@ -43,7 +46,7 @@ class ClienteTest {
                 " Calle Ejemplo 123 ",
                 " 555-0100 "
         );
-        Cliente cliente = Cliente.crear(datosPersonales, RELOJ);
+        Cliente cliente = Cliente.crear(datosPersonales, CONTRASENA, CODIFICADOR, RELOJ);
 
         assertThat(cliente.getIdentificacion()).isEqualTo("ID-0001");
         assertThat(cliente.getNombre()).isEqualTo("Nombre Prueba");
@@ -70,7 +73,7 @@ class ClienteTest {
                 "Calle Ejemplo 123",
                 "555-0100"
         );
-        assertThatThrownBy(() -> Cliente.crear(datosPersonales, RELOJ))
+        assertThatThrownBy(() -> Cliente.crear(datosPersonales, CONTRASENA, CODIFICADOR, RELOJ))
                 .isInstanceOf(ReglaNegocioException.class)
                 .hasMessageContaining("genero");
     }
@@ -120,7 +123,55 @@ class ClienteTest {
     }
 
     @Test
-    void actualizarDatosPersonales_actualizaDatosPersonales() {
+    void crear_guardaLaContrasenaCodificada() {
+        Cliente cliente = crearCliente("ID-0001");
+
+        assertThat(cliente.getContrasena()).isEqualTo("hash-1234");
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = "    ")
+    void crear_requiereContrasena(String contrasena) {
+        assertThatThrownBy(() -> Cliente.crear(datosPersonales("ID-0001"), contrasena, CODIFICADOR, RELOJ))
+                .isInstanceOf(ReglaNegocioException.class)
+                .hasMessageContaining("contrasena");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"123", "12345", "12a4", "abcd", " 1234", "1234 ", "12-4", "١٢٣٤"})
+    void crear_rechazaContrasenaQueNoSeanExactamente4Digitos(String contrasena) {
+        assertThatThrownBy(() -> Cliente.crear(datosPersonales("ID-0001"), contrasena, CODIFICADOR, RELOJ))
+                .isInstanceOf(ReglaNegocioException.class)
+                .hasMessageContaining("4 dígitos");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0000", "9999", "0123"})
+    void crear_aceptaContrasenaDe4Digitos(String contrasena) {
+        assertThat(Cliente.crear(datosPersonales("ID-0001"), contrasena, CODIFICADOR, RELOJ).getContrasena())
+                .isEqualTo("hash-" + contrasena);
+    }
+
+    @Test
+    void actualizarCliente_rechazaContrasenaInvalida() {
+        Cliente cliente = crearCliente("ID-0001");
+
+        assertThatThrownBy(() -> cliente.actualizarCliente(datosPersonales("ID-0001"), "12345", CODIFICADOR, RELOJ))
+                .isInstanceOf(ReglaNegocioException.class)
+                .hasMessageContaining("4 dígitos");
+    }
+
+    @Test
+    void cambiarEstadoYEliminar_conservanLaContrasena() {
+        Cliente cliente = crearCliente("ID-0001");
+
+        assertThat(cliente.cambiarEstado(EstadoCliente.INACTIVO, RELOJ).getContrasena()).isEqualTo("hash-1234");
+        assertThat(cliente.eliminar(RELOJ).getContrasena()).isEqualTo("hash-1234");
+    }
+
+    @Test
+    void actualizarCliente_actualizaDatosPersonales() {
         Cliente cliente = crearCliente("ID-0001");
         DatosPersonales nuevosDatos = new DatosPersonales(
                 "ID-0001",
@@ -131,7 +182,7 @@ class ClienteTest {
                 "555-0200"
         );
 
-        Cliente clienteActualizado = cliente.actualizarDatosPersonales(nuevosDatos, RELOJ);
+        Cliente clienteActualizado = cliente.actualizarCliente(nuevosDatos, "5678", CODIFICADOR, RELOJ);
 
         assertThat(clienteActualizado.getIdentificacion()).isEqualTo("ID-0001");
         assertThat(clienteActualizado.getNombre()).isEqualTo("Nombre Actualizado");
@@ -139,37 +190,38 @@ class ClienteTest {
         assertThat(clienteActualizado.getFechaNacimiento()).isEqualTo(FECHA_NACIMIENTO.minusYears(1));
         assertThat(clienteActualizado.getDireccion()).isEqualTo("Calle Actualizada 456");
         assertThat(clienteActualizado.getTelefono()).isEqualTo("555-0200");
+        assertThat(clienteActualizado.getContrasena()).isEqualTo("hash-5678");
     }
 
     @Test
-    void actualizarDatosPersonales_noActualizaSiNoEstaActivo() {
+    void actualizarCliente_noActualizaSiNoEstaActivo() {
         Cliente cliente = Cliente.reconstruir(UUID.randomUUID(), "ID-0001", "Nombre Prueba",
-                GeneroPersona.FEMENINO, FECHA_NACIMIENTO, "Calle Ejemplo 123", "555-0100",
+                GeneroPersona.FEMENINO, FECHA_NACIMIENTO, "Calle Ejemplo 123", "555-0100", "hash-1234",
                 EstadoCliente.INACTIVO, null);
 
-        assertThatThrownBy(() -> cliente.actualizarDatosPersonales(new DatosPersonales(
+        assertThatThrownBy(() -> cliente.actualizarCliente(new DatosPersonales(
                 "ID-0001",
                 "Nombre Actualizado",
                 GeneroPersona.MASCULINO,
                 FECHA_NACIMIENTO.minusYears(1),
                 "Calle Actualizada 456",
                 "555-0200"
-        ), RELOJ)).isInstanceOf(ReglaNegocioException.class)
+        ), CONTRASENA, CODIFICADOR, RELOJ)).isInstanceOf(ReglaNegocioException.class)
                 .hasMessageContaining("No se pueden actualizar los datos de un cliente que no está activo");
     }
 
     @Test
-    void actualizarDatosPersonales_noActualizaSiIdentificacionNoCoincide() {
+    void actualizarCliente_noActualizaSiIdentificacionNoCoincide() {
         Cliente cliente = crearCliente("ID-0001");
 
-        assertThatThrownBy(() -> cliente.actualizarDatosPersonales(new DatosPersonales(
+        assertThatThrownBy(() -> cliente.actualizarCliente(new DatosPersonales(
                 "ID-0002",
                 "Nombre Actualizado",
                 GeneroPersona.MASCULINO,
                 FECHA_NACIMIENTO.minusYears(1),
                 "Calle Actualizada 456",
                 "555-0200"
-        ), RELOJ)).isInstanceOf(ReglaNegocioException.class)
+        ), CONTRASENA, CODIFICADOR, RELOJ)).isInstanceOf(ReglaNegocioException.class)
                 .hasMessageContaining("La identificación del cliente no coincide");
     }
 
@@ -203,7 +255,11 @@ class ClienteTest {
     }
 
     private static Cliente crearCliente(String identificacion) {
-        DatosPersonales datosPersonales = new DatosPersonales(
+        return Cliente.crear(datosPersonales(identificacion), CONTRASENA, CODIFICADOR, RELOJ);
+    }
+
+    private static DatosPersonales datosPersonales(String identificacion) {
+        return new DatosPersonales(
                 identificacion,
                 "Nombre Prueba",
                 GeneroPersona.FEMENINO,
@@ -211,7 +267,6 @@ class ClienteTest {
                 "Calle Ejemplo 123",
                 "555-0100"
         );
-        return Cliente.crear(datosPersonales, RELOJ);
     }
 
     private static Cliente crearNacidoEl(LocalDate fechaNacimiento, Clock reloj) {
@@ -223,7 +278,7 @@ class ClienteTest {
                 "Calle Ejemplo 123",
                 "555-0100"
         );
-        return Cliente.crear(datosPersonales, reloj);
+        return Cliente.crear(datosPersonales, CONTRASENA, CODIFICADOR, reloj);
     }
 
     private static Clock relojEn(LocalDate fecha) {

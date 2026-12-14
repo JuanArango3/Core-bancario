@@ -10,5 +10,6 @@ public record CrearClienteCommand(
         GeneroPersona genero,
         LocalDate fechaNacimiento,
         String direccion,
-        String telefono) {
+        String telefono,
+        String contrasena) {
 }

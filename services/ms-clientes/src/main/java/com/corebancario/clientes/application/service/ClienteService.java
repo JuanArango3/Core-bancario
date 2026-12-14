@@ -10,6 +10,7 @@ import com.corebancario.clientes.domain.event.ClienteEliminado;
 import com.corebancario.clientes.domain.exception.ClienteNoEncontradoException;
 import com.corebancario.clientes.domain.exception.ClienteYaExisteException;
 import com.corebancario.clientes.domain.model.Cliente;
+import com.corebancario.clientes.domain.model.CodificadorContrasena;
 import com.corebancario.clientes.domain.model.DatosPersonales;
 import com.corebancario.clientes.domain.model.EstadoCliente;
 import lombok.RequiredArgsConstructor;
@@ -19,11 +20,12 @@ import java.time.Clock;
 import java.util.UUID;
 
 @RequiredArgsConstructor
-public class ClienteService implements CrearClienteUseCase, ConsultarClienteUseCase, ActualizarDatosPersonalesUseCase,
+public class ClienteService implements CrearClienteUseCase, ConsultarClienteUseCase, ActualizarClienteUseCase,
         CambiarEstadoClienteUseCase, EliminarClienteUseCase {
 
     private final ClienteRepositoryPort clienteRepository;
     private final PublicadorEventosPort publicadorEventos;
+    private final CodificadorContrasena codificadorContrasena;
     private final Clock reloj;
 
     @Override
@@ -37,7 +39,7 @@ public class ClienteService implements CrearClienteUseCase, ConsultarClienteUseC
                 command.direccion(),
                 command.telefono()
         );
-        Cliente cliente = Cliente.crear(datosPersonales, reloj);
+        Cliente cliente = Cliente.crear(datosPersonales, command.contrasena(), codificadorContrasena, reloj);
         if (clienteRepository.existePorIdentificacion(cliente.getIdentificacion())) {
             throw new ClienteYaExisteException(cliente.getIdentificacion());
         }
@@ -55,7 +57,7 @@ public class ClienteService implements CrearClienteUseCase, ConsultarClienteUseC
 
     @Override
     @Transactional
-    public Cliente actualizarDatosPersonales(ActualizarDatosPersonalesCommand command) {
+    public Cliente actualizar(ActualizarClienteCommand command) {
         Cliente cliente = clienteRepository.buscarPorClienteId(command.clienteId())
                 .orElseThrow(() -> new ClienteNoEncontradoException(command.clienteId()));
         DatosPersonales datosPersonales = new DatosPersonales(
@@ -66,7 +68,8 @@ public class ClienteService implements CrearClienteUseCase, ConsultarClienteUseC
                 command.direccion(),
                 command.telefono()
         );
-        Cliente clienteActualizado = clienteRepository.guardar(cliente.actualizarDatosPersonales(datosPersonales, reloj));
+        Cliente clienteActualizado = clienteRepository.guardar(cliente.actualizarCliente(
+                datosPersonales, command.contrasena(), codificadorContrasena, reloj));
 
         if (!cliente.getNombre().equals(clienteActualizado.getNombre())) {
             publicadorEventos.publicar(ClienteCambioDeNombre.de(cliente, clienteActualizado, reloj));

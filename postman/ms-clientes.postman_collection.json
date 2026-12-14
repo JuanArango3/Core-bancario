@@ -39,6 +39,7 @@
                   "    pm.expect(body.identificacion).to.eql(pm.collectionVariables.get('identificacion'));",
                   "    pm.expect(body.estado).to.eql('ACTIVO');",
                   "});",
+                  "pm.test('No devuelve la contraseña', () => pm.expect(body).to.not.have.property('contrasena'));",
                   "pm.test('Location apunta al recurso creado', () => {",
                   "    pm.expect(pm.response.headers.get('Location')).to.include('/api/clientes/' + body.clienteId);",
                   "});",
@@ -52,7 +53,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"identificacion\": \"{{identificacion}}\",\n  \"nombre\": \"Nombre Prueba\",\n  \"genero\": \"MASCULINO\",\n  \"fechaNacimiento\": \"1990-01-15\",\n  \"direccion\": \"Calle Ejemplo 123\",\n  \"telefono\": \"555-0100\"\n}",
+              "raw": "{\n  \"identificacion\": \"{{identificacion}}\",\n  \"nombre\": \"Nombre Prueba\",\n  \"genero\": \"MASCULINO\",\n  \"fechaNacimiento\": \"1990-01-15\",\n  \"direccion\": \"Calle Ejemplo 123\",\n  \"telefono\": \"555-0100\",\n  \"contrasena\": \"1234\"\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -113,7 +114,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombre\": \"Nombre Actualizado\",\n  \"genero\": \"FEMENINO\",\n  \"fechaNacimiento\": \"1990-01-15\",\n  \"direccion\": \"Calle Ejemplo 456\",\n  \"telefono\": \"555-0101\"\n}",
+              "raw": "{\n  \"nombre\": \"Nombre Actualizado\",\n  \"genero\": \"FEMENINO\",\n  \"fechaNacimiento\": \"1990-01-15\",\n  \"direccion\": \"Calle Ejemplo 456\",\n  \"telefono\": \"555-0101\",\n  \"contrasena\": \"5678\"\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -284,7 +285,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"identificacion\": \"ID-MENOR-{{$timestamp}}\",\n  \"nombre\": \"Nombre Prueba\",\n  \"genero\": \"OTRO\",\n  \"fechaNacimiento\": \"2020-01-01\",\n  \"direccion\": \"Calle Ejemplo 123\",\n  \"telefono\": \"555-0100\"\n}",
+              "raw": "{\n  \"identificacion\": \"ID-MENOR-{{$timestamp}}\",\n  \"nombre\": \"Nombre Prueba\",\n  \"genero\": \"OTRO\",\n  \"fechaNacimiento\": \"2020-01-01\",\n  \"direccion\": \"Calle Ejemplo 123\",\n  \"telefono\": \"555-0100\",\n  \"contrasena\": \"1234\"\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -312,7 +313,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"identificacion\": \"{{identificacion}}\",\n  \"nombre\": \"Nombre Prueba\",\n  \"genero\": \"MASCULINO\",\n  \"fechaNacimiento\": \"1990-01-15\",\n  \"direccion\": \"Calle Ejemplo 123\",\n  \"telefono\": \"555-0100\"\n}",
+              "raw": "{\n  \"identificacion\": \"{{identificacion}}\",\n  \"nombre\": \"Nombre Prueba\",\n  \"genero\": \"MASCULINO\",\n  \"fechaNacimiento\": \"1990-01-15\",\n  \"direccion\": \"Calle Ejemplo 123\",\n  \"telefono\": \"555-0100\",\n  \"contrasena\": \"1234\"\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -341,7 +342,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"identificacion\": \"\",\n  \"nombre\": \"\",\n  \"fechaNacimiento\": \"2999-01-01\",\n  \"direccion\": \"Calle Ejemplo 123\",\n  \"telefono\": \"555-0100\"\n}",
+              "raw": "{\n  \"identificacion\": \"\",\n  \"nombre\": \"\",\n  \"fechaNacimiento\": \"2999-01-01\",\n  \"direccion\": \"Calle Ejemplo 123\",\n  \"telefono\": \"555-0100\",\n  \"contrasena\": \"12a\"\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -349,7 +350,36 @@
               "host": ["{{baseUrl}}"],
               "path": ["api", "clientes"]
             },
-            "description": "Identificación y nombre vacíos, sin género y con fecha de nacimiento futura."
+            "description": "Identificación y nombre vacíos, sin género, con fecha de nacimiento futura y contraseña que no es de 4 dígitos."
+          }
+        },
+        {
+          "name": "Crear cliente con contraseña inválida (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identificacion\": \"ID-PWD-{{$timestamp}}\",\n  \"nombre\": \"Nombre Prueba\",\n  \"genero\": \"OTRO\",\n  \"fechaNacimiento\": \"1990-01-15\",\n  \"direccion\": \"Calle Ejemplo 123\",\n  \"telefono\": \"555-0100\",\n  \"contrasena\": \"12345\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/clientes",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "clientes"]
+            },
+            "description": "La contraseña debe tener exactamente 4 dígitos (0-9)."
           }
         },
         {
@@ -370,7 +400,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"identificacion\": \"ID-GEN-{{$timestamp}}\",\n  \"nombre\": \"Nombre Prueba\",\n  \"genero\": \"NO_EXISTE\",\n  \"fechaNacimiento\": \"1990-01-15\",\n  \"direccion\": \"Calle Ejemplo 123\",\n  \"telefono\": \"555-0100\"\n}",
+              "raw": "{\n  \"identificacion\": \"ID-GEN-{{$timestamp}}\",\n  \"nombre\": \"Nombre Prueba\",\n  \"genero\": \"NO_EXISTE\",\n  \"fechaNacimiento\": \"1990-01-15\",\n  \"direccion\": \"Calle Ejemplo 123\",\n  \"telefono\": \"555-0100\",\n  \"contrasena\": \"1234\"\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -444,7 +474,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombre\": \"Nombre Actualizado\",\n  \"genero\": \"FEMENINO\",\n  \"fechaNacimiento\": \"1990-01-15\",\n  \"direccion\": \"Calle Ejemplo 456\",\n  \"telefono\": \"555-0101\"\n}",
+              "raw": "{\n  \"nombre\": \"Nombre Actualizado\",\n  \"genero\": \"FEMENINO\",\n  \"fechaNacimiento\": \"1990-01-15\",\n  \"direccion\": \"Calle Ejemplo 456\",\n  \"telefono\": \"555-0101\",\n  \"contrasena\": \"5678\"\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {

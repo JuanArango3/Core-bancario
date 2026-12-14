@@ -68,7 +68,7 @@ class ClienteEventosIT {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"nombre": "Nombre Actualizado", "genero": "FEMENINO",
-                         "fechaNacimiento": "1990-05-20", "direccion": "Calle Ejemplo 123", "telefono": "555-0100"}
+                         "fechaNacimiento": "1990-05-20", "direccion": "Calle Ejemplo 123", "telefono": "555-0100", "contrasena": "1234"}
                         """))
                 .hasStatusOk();
 
@@ -104,7 +104,7 @@ class ClienteEventosIT {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"identificacion": "%s", "nombre": "Nombre Prueba", "genero": "FEMENINO",
-                         "fechaNacimiento": "1990-05-20", "direccion": "Calle Ejemplo 123", "telefono": "555-0100"}
+                         "fechaNacimiento": "1990-05-20", "direccion": "Calle Ejemplo 123", "telefono": "555-0100", "contrasena": "1234"}
                         """.formatted(UUID.randomUUID().toString().substring(0, 20)))
                 .exchange();
         assertThat(creado).hasStatus(HttpStatus.CREATED);

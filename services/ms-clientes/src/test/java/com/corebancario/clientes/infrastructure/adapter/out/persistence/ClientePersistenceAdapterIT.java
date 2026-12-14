@@ -88,6 +88,6 @@ class ClientePersistenceAdapterIT {
                 "Calle Ejemplo 123",
                 "555-0100"
         );
-        return Cliente.crear(datosPersonales, Clock.systemUTC());
+        return Cliente.crear(datosPersonales, "1234", plana -> "hash-" + plana, Clock.systemUTC());
     }
 }
