@@ -42,6 +42,17 @@ public class Cliente extends Persona {
         return validado(clienteId, datosPersonales, estado, reloj);
     }
 
+    public Cliente cambiarEstado(EstadoCliente nuevoEstado, Clock reloj) {
+        if (estado == EstadoCliente.ELIMINADO) {
+            throw new ReglaNegocioException("No se puede cambiar el estado de un cliente eliminado");
+        }
+        if (nuevoEstado == EstadoCliente.ELIMINADO) {
+            return eliminar(reloj);
+        }
+        return new Cliente(clienteId, getIdentificacion(), getNombre(), getGenero(), getFechaNacimiento(),
+                getDireccion(), getTelefono(), nuevoEstado, null);
+    }
+
     public Cliente eliminar(Clock reloj) {
         if (estado == EstadoCliente.ELIMINADO) {
             return this; // Idempotente

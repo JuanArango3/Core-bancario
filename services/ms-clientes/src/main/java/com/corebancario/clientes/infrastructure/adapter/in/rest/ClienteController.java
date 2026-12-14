@@ -1,10 +1,8 @@
 package com.corebancario.clientes.infrastructure.adapter.in.rest;
 
-import com.corebancario.clientes.application.port.in.ActualizarDatosPersonalesUseCase;
-import com.corebancario.clientes.application.port.in.ConsultarClienteUseCase;
-import com.corebancario.clientes.application.port.in.CrearClienteUseCase;
-import com.corebancario.clientes.application.port.in.EliminarClienteUseCase;
+import com.corebancario.clientes.application.port.in.*;
 import com.corebancario.clientes.domain.model.Cliente;
+import com.corebancario.clientes.domain.model.EstadoCliente;
 import com.corebancario.clientes.infrastructure.adapter.in.rest.request.ActualizarDatosPersonalesRequest;
 import com.corebancario.clientes.infrastructure.adapter.in.rest.request.CrearClienteRequest;
 import com.corebancario.clientes.infrastructure.adapter.in.rest.response.ClienteResponse;
@@ -25,6 +23,7 @@ class ClienteController {
     private final CrearClienteUseCase crearClienteUseCase;
     private final ConsultarClienteUseCase consultarClienteUseCase;
     private final ActualizarDatosPersonalesUseCase actualizarDatosPersonalesUseCase;
+    private final CambiarEstadoClienteUseCase cambiarEstadoClienteUseCase;
     private final EliminarClienteUseCase eliminarClienteUseCase;
 
     @PostMapping
@@ -56,4 +55,9 @@ class ClienteController {
         return ResponseEntity.noContent().build();
     }
 
+    @PatchMapping("/{clienteId}/estado")
+    ClienteResponse cambiarEstado(@PathVariable UUID clienteId, @RequestParam EstadoCliente nuevoEstado) {
+        Cliente cliente = cambiarEstadoClienteUseCase.cambiarEstadoCliente(clienteId, nuevoEstado);
+        return ClienteRestMapper.toResponse(cliente);
+    }
 }

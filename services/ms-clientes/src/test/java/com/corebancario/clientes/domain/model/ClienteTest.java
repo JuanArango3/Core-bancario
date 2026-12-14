@@ -174,6 +174,15 @@ class ClienteTest {
     }
 
     @Test
+    void cambiarEstado_cambiaEstado() {
+        Cliente cliente = crearCliente("ID-0001");
+
+        Cliente clienteInactivo = cliente.cambiarEstado(EstadoCliente.INACTIVO, RELOJ);
+
+        assertThat(clienteInactivo.getEstado()).isEqualTo(EstadoCliente.INACTIVO);
+    }
+
+    @Test
     void eliminar_cambiaEstadoAEliminadoYRegistraFecha() {
         Cliente cliente = crearCliente("ID-0001");
 

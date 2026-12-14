@@ -116,4 +116,28 @@ class ClienteServiceTest {
         assertThatThrownBy(() -> clienteService.eliminarCliente(clienteId))
                 .isInstanceOf(ClienteNoEncontradoException.class);
     }
+
+    @Test
+    void cambiarEstadoCliente_fallaSiNoExiste() {
+        UUID clienteId = UUID.randomUUID();
+        given(clienteRepository.buscarPorClienteId(clienteId)).willReturn(Optional.empty());
+
+        assertThatThrownBy(() -> clienteService.cambiarEstadoCliente(clienteId, EstadoCliente.INACTIVO))
+                .isInstanceOf(ClienteNoEncontradoException.class);
+    }
+
+    @Test
+    void cambiarEstadoCliente_cambiaEstado() {
+        UUID clienteId = UUID.randomUUID();
+        Cliente clienteExistente = Cliente.reconstruir(clienteId, "ID-0001", "Nombre Prueba",
+                GeneroPersona.FEMENINO, LocalDate.of(1990, 5, 20), "Calle Ejemplo 123", "555-0100",
+                EstadoCliente.ACTIVO, null);
+        given(clienteRepository.buscarPorClienteId(clienteId)).willReturn(Optional.of(clienteExistente));
+        given(clienteRepository.guardar(any())).willAnswer(invocation -> invocation.getArgument(0));
+
+        Cliente clienteInactivo = clienteService.cambiarEstadoCliente(clienteId, EstadoCliente.INACTIVO);
+
+        assertThat(clienteInactivo.getEstado()).isEqualTo(EstadoCliente.INACTIVO);
+        verify(clienteRepository).guardar(clienteInactivo);
+    }
 }

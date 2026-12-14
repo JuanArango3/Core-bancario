@@ -6,6 +6,7 @@ import com.corebancario.clientes.domain.exception.ClienteNoEncontradoException;
 import com.corebancario.clientes.domain.exception.ClienteYaExisteException;
 import com.corebancario.clientes.domain.model.Cliente;
 import com.corebancario.clientes.domain.model.DatosPersonales;
+import com.corebancario.clientes.domain.model.EstadoCliente;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,7 +14,8 @@ import java.time.Clock;
 import java.util.UUID;
 
 @RequiredArgsConstructor
-public class ClienteService implements CrearClienteUseCase, ConsultarClienteUseCase, ActualizarDatosPersonalesUseCase, EliminarClienteUseCase {
+public class ClienteService implements CrearClienteUseCase, ConsultarClienteUseCase, ActualizarDatosPersonalesUseCase,
+        CambiarEstadoClienteUseCase, EliminarClienteUseCase {
 
     private final ClienteRepositoryPort clienteRepository;
     private final Clock reloj;
@@ -67,5 +69,15 @@ public class ClienteService implements CrearClienteUseCase, ConsultarClienteUseC
                 .orElseThrow(() -> new ClienteNoEncontradoException(clienteId));
         Cliente clienteEliminado = cliente.eliminar(reloj);
         clienteRepository.guardar(clienteEliminado);
+    }
+
+    @Override
+    @Transactional
+    public Cliente cambiarEstadoCliente(UUID clienteId, EstadoCliente nuevoEstado) {
+        Cliente cliente = clienteRepository.buscarPorClienteId(clienteId)
+                .orElseThrow(() -> new ClienteNoEncontradoException(clienteId));
+        Cliente clienteConNuevoEstado = cliente.cambiarEstado(nuevoEstado, reloj);
+        clienteRepository.guardar(clienteConNuevoEstado);
+        return clienteConNuevoEstado;
     }
 }
