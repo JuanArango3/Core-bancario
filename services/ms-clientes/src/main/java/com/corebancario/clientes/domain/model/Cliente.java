@@ -43,6 +43,11 @@ public class Cliente extends Persona {
     }
 
     public Cliente cambiarEstado(EstadoCliente nuevoEstado, Clock reloj) {
+
+        if (estado == nuevoEstado) {
+            return this; // Idempotente
+        }
+
         if (estado == EstadoCliente.ELIMINADO) {
             throw new ReglaNegocioException("No se puede cambiar el estado de un cliente eliminado");
         }
