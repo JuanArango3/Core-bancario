@@ -1,6 +1,7 @@
 package com.corebancario.cuentas.domain.model;
 
 import com.corebancario.cuentas.domain.exception.ReglaNegocioException;
+import com.corebancario.cuentas.domain.exception.SaldoNoDisponibleException;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -41,6 +42,24 @@ public class Cuenta {
         return new Cuenta(numeroCuenta, tipo, saldoInicial, saldo, nuevoEstado, clienteId);
     }
 
+    public Cuenta aplicarMovimiento(BigDecimal monto) {
+        if (estado != EstadoCuenta.ACTIVA) {
+            throw new ReglaNegocioException("No se puede aplicar un movimiento a una cuenta que no está activa");
+        }
+
+        // El monto lleva signo: positivo es un depósito, negativo un retiro
+        monto = validarDecimales(monto, "monto del movimiento");
+        if (monto.signum() == 0) {
+            throw new ReglaNegocioException("El monto del movimiento no puede ser cero");
+        }
+
+        BigDecimal nuevoSaldo = saldo.add(monto);
+        if (nuevoSaldo.signum() < 0) {
+            throw new SaldoNoDisponibleException();
+        }
+        return new Cuenta(numeroCuenta, tipo, saldoInicial, nuevoSaldo, estado, clienteId);
+    }
+
     public static Cuenta abrir(String numeroCuenta, TipoCuenta tipo, BigDecimal saldoInicial, UUID clienteId) {
         if (numeroCuenta == null || numeroCuenta.isBlank()) {
             throw new ReglaNegocioException("El número de cuenta es obligatorio");
@@ -51,7 +70,10 @@ public class Cuenta {
         if (clienteId == null) {
             throw new ReglaNegocioException("La cuenta debe pertenecer a un cliente");
         }
-        BigDecimal saldo = validarSaldoInicial(saldoInicial);
+        BigDecimal saldo = validarDecimales(saldoInicial, "saldo inicial");
+        if (saldo.signum() < 0) {
+            throw new ReglaNegocioException("El saldo inicial no puede ser negativo");
+        }
         return new Cuenta(numeroCuenta.trim(), tipo, saldo, saldo,
                 EstadoCuenta.ACTIVA, clienteId);
     }
@@ -61,13 +83,17 @@ public class Cuenta {
         return new Cuenta(numeroCuenta, tipo, saldoInicial, saldo, estado, clienteId);
     }
 
-    private static BigDecimal validarSaldoInicial(BigDecimal saldoInicial) {
-        if (saldoInicial == null || saldoInicial.signum() < 0) {
-            throw new ReglaNegocioException("El saldo inicial no puede ser negativo");
+    /**
+     * Valida que el monto exista y no tenga más de {@link #DECIMALES} decimales, y lo normaliza a esa escala.
+     * No valida el signo: cada operación decide qué signos admite.
+     */
+    private static BigDecimal validarDecimales(BigDecimal monto, String nombreCampo) {
+        if (monto == null) {
+            throw new ReglaNegocioException("El " + nombreCampo + " es obligatorio");
         }
-        if (saldoInicial.stripTrailingZeros().scale() > DECIMALES) {
-            throw new ReglaNegocioException("El saldo admite como máximo " + DECIMALES + " decimales");
+        if (monto.stripTrailingZeros().scale() > DECIMALES) {
+            throw new ReglaNegocioException("El " + nombreCampo + " admite como máximo " + DECIMALES + " decimales");
         }
-        return saldoInicial.setScale(DECIMALES, RoundingMode.UNNECESSARY);
+        return monto.setScale(DECIMALES, RoundingMode.UNNECESSARY);
     }
 }
