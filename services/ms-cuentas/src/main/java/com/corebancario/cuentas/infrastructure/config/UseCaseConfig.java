@@ -1,6 +1,7 @@
 package com.corebancario.cuentas.infrastructure.config;
 
 import com.corebancario.cuentas.application.port.out.ClienteReferenciaRepositoryPort;
+import com.corebancario.cuentas.application.port.out.ConsultaClientesPort;
 import com.corebancario.cuentas.application.port.out.CuentaRepositoryPort;
 import com.corebancario.cuentas.application.port.out.EventoProcesadoRepositoryPort;
 import com.corebancario.cuentas.application.service.CuentaService;
@@ -12,8 +13,8 @@ import org.springframework.context.annotation.Configuration;
 class UseCaseConfig {
 
     @Bean
-    CuentaService cuentaService(CuentaRepositoryPort cuentaRepositoryPort) {
-        return new CuentaService(cuentaRepositoryPort);
+    CuentaService cuentaService(CuentaRepositoryPort cuentaRepositoryPort, ConsultaClientesPort consultaClientesPort) {
+        return new CuentaService(cuentaRepositoryPort, consultaClientesPort);
     }
 
     @Bean

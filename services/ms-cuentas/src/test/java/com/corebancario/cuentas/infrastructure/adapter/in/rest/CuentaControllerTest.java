@@ -2,6 +2,7 @@ package com.corebancario.cuentas.infrastructure.adapter.in.rest;
 
 import com.corebancario.cuentas.application.port.in.AbrirCuentaUseCase;
 import com.corebancario.cuentas.application.port.in.ConsultarCuentaUseCase;
+import com.corebancario.cuentas.application.port.out.ClientesNoDisponibleException;
 import com.corebancario.cuentas.domain.exception.CuentaNoEncontradaException;
 import com.corebancario.cuentas.domain.exception.ReglaNegocioException;
 import com.corebancario.cuentas.domain.model.Cuenta;
@@ -68,6 +69,21 @@ class CuentaControllerTest {
                 .content(cuentaJson("10")))
                 .hasStatus(HttpStatus.UNPROCESSABLE_CONTENT)
                 .bodyJson().extractingPath("$.detail").isEqualTo("regla incumplida");
+    }
+
+    @Test
+    void abrir_conMsClientesNoDisponible_devuelve503SinDetallesInternos() {
+        given(abrirCuentaUseCase.abrir(any()))
+                .willThrow(new ClientesNoDisponibleException("Connection refused: http://ms-clientes:8081"));
+
+        assertThat(mvc.post().uri("/api/cuentas")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(cuentaJson("10")))
+                .hasStatus(HttpStatus.SERVICE_UNAVAILABLE)
+                .bodyJson()
+                .extractingPath("$.detail").asString()
+                .contains("no está disponible")
+                .doesNotContain("ms-clientes:8081");
     }
 
     @Test

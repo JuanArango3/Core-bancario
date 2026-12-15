@@ -1,5 +1,6 @@
 package com.corebancario.cuentas.infrastructure.adapter.in.rest;
 
+import com.corebancario.cuentas.application.port.out.ClientesNoDisponibleException;
 import com.corebancario.cuentas.domain.exception.RecursoDuplicadoException;
 import com.corebancario.cuentas.domain.exception.RecursoNoEncontradoException;
 import com.corebancario.cuentas.domain.exception.ReglaNegocioException;
@@ -26,6 +27,12 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ReglaNegocioException.class)
     ProblemDetail handleReglaNegocio(ReglaNegocioException ex) {
         return problema(HttpStatus.UNPROCESSABLE_CONTENT, "Regla de negocio incumplida", ex.getMessage());
+    }
+
+    @ExceptionHandler(ClientesNoDisponibleException.class)
+    ProblemDetail handleClientesNoDisponible(ClientesNoDisponibleException ex) {
+        return problema(HttpStatus.SERVICE_UNAVAILABLE, "Servicio no disponible",
+                "No se pudo verificar el cliente porque el servicio de clientes no está disponible. Intente más tarde.");
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

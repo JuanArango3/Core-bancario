@@ -33,6 +33,11 @@ management:
         include: health,info
 
 corebancario:
+  clientes:
+    # ms-clientes, fuente de verdad de los clientes
+    url: ${CLIENTES_URL:http://localhost:8081}
+    timeout-conexion: ${CLIENTES_TIMEOUT_CONEXION:1s}
+    timeout-lectura: ${CLIENTES_TIMEOUT_LECTURA:2s}
   eventos:
     # Topic donde ms-clientes publica los eventos de clientes (alimenta la réplica local cliente_referencia)
     topic-clientes: clientes.eventos
