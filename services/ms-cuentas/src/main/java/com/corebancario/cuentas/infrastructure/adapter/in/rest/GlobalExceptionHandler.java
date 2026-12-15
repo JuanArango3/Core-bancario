@@ -5,6 +5,7 @@ import com.corebancario.cuentas.domain.exception.RecursoDuplicadoException;
 import com.corebancario.cuentas.domain.exception.RecursoNoEncontradoException;
 import com.corebancario.cuentas.domain.exception.ReglaNegocioException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -39,6 +40,16 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail handleIntegridad(DataIntegrityViolationException ex) {
         return problema(HttpStatus.CONFLICT, "Conflicto de datos",
                 "La operación entra en conflicto con datos existentes");
+    }
+
+    /**
+     * Otra transacción modificó el mismo recurso entre la lectura y la escritura (choque de {@code @Version}).
+     * No se aplicó ningún cambio, así que el cliente puede reintentar la operación.
+     */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    ProblemDetail handleConcurrencia(OptimisticLockingFailureException ex) {
+        return problema(HttpStatus.CONFLICT, "Modificación concurrente",
+                "El recurso fue modificado por otra operación al mismo tiempo. Intente de nuevo.");
     }
 
     private static ProblemDetail problema(HttpStatus status, String titulo, String detalle) {
