@@ -1,0 +1,7 @@
+# Solo entra lo que necesita el build
+*
+!.mvn/
+!mvnw
+!pom.xml
+!src/
+src/test/

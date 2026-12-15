@@ -46,5 +46,68 @@ services:
       timeout: 10s
       retries: 10
 
+  ms-clientes:
+    build: ./services/ms-clientes
+    container_name: corebancario-ms-clientes
+    ports:
+      - "8081:8081"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/clientes_db
+      DB_USERNAME: corebancario
+      DB_PASSWORD: corebancario
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  ms-cuentas:
+    build: ./services/ms-cuentas
+    container_name: corebancario-ms-cuentas
+    ports:
+      - "8082:8082"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/cuentas_db
+      DB_USERNAME: corebancario
+      DB_PASSWORD: corebancario
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      CLIENTES_URL: http://ms-clientes:8081
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8082/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  api-gateway:
+    build: ./services/api-gateway
+    container_name: corebancario-api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      CLIENTES_URL: http://ms-clientes:8081
+      CUENTAS_URL: http://ms-cuentas:8082
+    depends_on:
+      - ms-clientes
+      - ms-cuentas
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
 volumes:
   pgdata:

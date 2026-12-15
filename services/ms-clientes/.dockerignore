@@ -1,0 +1,8 @@
+# Solo entra lo que necesita el build
+*
+!.mvn/
+!mvnw
+!pom.xml
+!lombok.config
+!src/
+src/test/
