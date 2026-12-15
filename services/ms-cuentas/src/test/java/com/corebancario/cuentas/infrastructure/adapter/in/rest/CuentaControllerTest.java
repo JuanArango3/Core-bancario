@@ -1,8 +1,8 @@
 package com.corebancario.cuentas.infrastructure.adapter.in.rest;
 
-import com.corebancario.cuentas.application.port.in.AbrirCuentaUseCase;
-import com.corebancario.cuentas.application.port.in.CambiarEstadoCuentaUseCase;
-import com.corebancario.cuentas.application.port.in.ConsultarCuentaUseCase;
+import com.corebancario.cuentas.application.port.in.cuenta.AbrirCuentaUseCase;
+import com.corebancario.cuentas.application.port.in.cuenta.CambiarEstadoCuentaUseCase;
+import com.corebancario.cuentas.application.port.in.cuenta.ConsultarCuentaUseCase;
 import com.corebancario.cuentas.application.port.out.ClientesNoDisponibleException;
 import com.corebancario.cuentas.domain.exception.CuentaNoEncontradaException;
 import com.corebancario.cuentas.domain.exception.ReglaNegocioException;
@@ -45,8 +45,9 @@ class CuentaControllerTest {
 
     @Test
     void abrir_devuelve201ConLocation() {
+        BigDecimal saldoInicial = new BigDecimal("2000.00");
         given(abrirCuentaUseCase.abrir(any())).willReturn(Cuenta.reconstruir("CTA-0001", TipoCuenta.AHORROS,
-                new BigDecimal("2000.00"), EstadoCuenta.ACTIVA, CLIENTE_ID));
+                saldoInicial, saldoInicial, EstadoCuenta.ACTIVA, CLIENTE_ID));
 
         assertThat(mvc.post().uri("/api/cuentas")
                 .contentType(MediaType.APPLICATION_JSON)

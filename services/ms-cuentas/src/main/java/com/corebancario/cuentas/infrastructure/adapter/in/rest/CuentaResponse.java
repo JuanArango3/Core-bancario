@@ -10,6 +10,7 @@ public record CuentaResponse(
         String numeroCuenta,
         TipoCuenta tipo,
         BigDecimal saldo,
+        BigDecimal saldoInicial,
         EstadoCuenta estado,
         UUID clienteId) {
 }

@@ -1,4 +1,4 @@
-package com.corebancario.cuentas.application.port.in;
+package com.corebancario.cuentas.application.port.in.replicarcliente;
 
 /**
  * Mantiene la copia local de los clientes ({@code ClienteReferencia}) a partir de los eventos de ms-clientes.

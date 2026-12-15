@@ -1,4 +1,4 @@
-package com.corebancario.cuentas.application.port.in;
+package com.corebancario.cuentas.application.port.in.replicarcliente;
 
 import com.corebancario.cuentas.domain.model.EstadoCliente;
 

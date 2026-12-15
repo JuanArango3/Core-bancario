@@ -1,9 +1,9 @@
 package com.corebancario.cuentas.application.service;
 
-import com.corebancario.cuentas.application.port.in.ReplicarClienteCambioDeEstadoCommand;
-import com.corebancario.cuentas.application.port.in.ReplicarClienteCambioDeNombreCommand;
-import com.corebancario.cuentas.application.port.in.ReplicarClienteCreadoCommand;
-import com.corebancario.cuentas.application.port.in.ReplicarClienteEliminadoCommand;
+import com.corebancario.cuentas.application.port.in.replicarcliente.ReplicarClienteCambioDeEstadoCommand;
+import com.corebancario.cuentas.application.port.in.replicarcliente.ReplicarClienteCambioDeNombreCommand;
+import com.corebancario.cuentas.application.port.in.replicarcliente.ReplicarClienteCreadoCommand;
+import com.corebancario.cuentas.application.port.in.replicarcliente.ReplicarClienteEliminadoCommand;
 import com.corebancario.cuentas.application.port.out.ClienteReferenciaRepositoryPort;
 import com.corebancario.cuentas.application.port.out.EventoProcesadoRepositoryPort;
 import com.corebancario.cuentas.domain.model.ClienteReferencia;

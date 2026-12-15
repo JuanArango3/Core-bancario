@@ -1,6 +1,6 @@
 package com.corebancario.cuentas.infrastructure.adapter.in.mensajeria;
 
-import com.corebancario.cuentas.application.port.in.ReplicarClienteUseCase;
+import com.corebancario.cuentas.application.port.in.replicarcliente.ReplicarClienteUseCase;
 import com.corebancario.cuentas.infrastructure.adapter.in.mensajeria.mensaje.ClienteCambioDeEstadoMensaje;
 import com.corebancario.cuentas.infrastructure.adapter.in.mensajeria.mensaje.ClienteCambioDeNombreMensaje;
 import com.corebancario.cuentas.infrastructure.adapter.in.mensajeria.mensaje.ClienteCreadoMensaje;

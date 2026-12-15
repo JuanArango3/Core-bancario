@@ -20,10 +20,11 @@ import java.util.UUID;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class Cuenta {
 
-    private static final int DECIMALES = 2;
+    public static final int DECIMALES = 2;
 
     private final String numeroCuenta;
     private final TipoCuenta tipo;
+    private final BigDecimal saldoInicial;
     private final BigDecimal saldo;
     private final EstadoCuenta estado;
     private final UUID clienteId;
@@ -37,7 +38,7 @@ public class Cuenta {
             throw new ReglaNegocioException("No se puede cambiar el estado de una cuenta congelada");
         }
 
-        return new Cuenta(numeroCuenta, tipo, saldo, nuevoEstado, clienteId);
+        return new Cuenta(numeroCuenta, tipo, saldo, saldoInicial, nuevoEstado, clienteId);
     }
 
     public static Cuenta abrir(String numeroCuenta, TipoCuenta tipo, BigDecimal saldoInicial, UUID clienteId) {
@@ -50,13 +51,14 @@ public class Cuenta {
         if (clienteId == null) {
             throw new ReglaNegocioException("La cuenta debe pertenecer a un cliente");
         }
-        return new Cuenta(numeroCuenta.trim(), tipo, validarSaldoInicial(saldoInicial),
+        BigDecimal saldo = validarSaldoInicial(saldoInicial);
+        return new Cuenta(numeroCuenta.trim(), tipo, saldo, saldo,
                 EstadoCuenta.ACTIVA, clienteId);
     }
 
-    public static Cuenta reconstruir(String numeroCuenta, TipoCuenta tipo, BigDecimal saldo, EstadoCuenta estado,
+    public static Cuenta reconstruir(String numeroCuenta, TipoCuenta tipo, BigDecimal saldo, BigDecimal saldoInicial, EstadoCuenta estado,
                                      UUID clienteId) {
-        return new Cuenta(numeroCuenta, tipo, saldo, estado, clienteId);
+        return new Cuenta(numeroCuenta, tipo, saldo, saldoInicial, estado, clienteId);
     }
 
     private static BigDecimal validarSaldoInicial(BigDecimal saldoInicial) {

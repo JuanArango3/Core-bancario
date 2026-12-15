@@ -8,7 +8,7 @@ final class CuentaPersistenceMapper {
     }
 
     static Cuenta toDomain(CuentaEntity entity) {
-        return Cuenta.reconstruir(entity.getNumeroCuenta(), entity.getTipo(), entity.getSaldo(), entity.getEstado(),
+        return Cuenta.reconstruir(entity.getNumeroCuenta(), entity.getTipo(), entity.getSaldo(), entity.getSaldoInicial(), entity.getEstado(),
                 entity.getClienteId());
     }
 
@@ -16,6 +16,7 @@ final class CuentaPersistenceMapper {
         target.setNumeroCuenta(cuenta.getNumeroCuenta());
         target.setTipo(cuenta.getTipo());
         target.setSaldo(cuenta.getSaldo());
+        target.setSaldoInicial(cuenta.getSaldoInicial());
         target.setEstado(cuenta.getEstado());
         target.setClienteId(cuenta.getClienteId());
         return target;

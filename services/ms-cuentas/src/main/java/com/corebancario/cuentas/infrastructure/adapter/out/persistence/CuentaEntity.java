@@ -34,6 +34,9 @@ class CuentaEntity {
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal saldo;
 
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal saldoInicial;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private EstadoCuenta estado;

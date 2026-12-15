@@ -1,9 +1,9 @@
 package com.corebancario.cuentas.application.service;
 
-import com.corebancario.cuentas.application.port.in.AbrirCuentaCommand;
-import com.corebancario.cuentas.application.port.in.AbrirCuentaUseCase;
-import com.corebancario.cuentas.application.port.in.CambiarEstadoCuentaUseCase;
-import com.corebancario.cuentas.application.port.in.ConsultarCuentaUseCase;
+import com.corebancario.cuentas.application.port.in.cuenta.AbrirCuentaCommand;
+import com.corebancario.cuentas.application.port.in.cuenta.AbrirCuentaUseCase;
+import com.corebancario.cuentas.application.port.in.cuenta.CambiarEstadoCuentaUseCase;
+import com.corebancario.cuentas.application.port.in.cuenta.ConsultarCuentaUseCase;
 import com.corebancario.cuentas.application.port.out.ConsultaClientesPort;
 import com.corebancario.cuentas.application.port.out.CuentaRepositoryPort;
 import com.corebancario.cuentas.domain.exception.ClienteNoHabilitadoException;
@@ -39,7 +39,7 @@ public class CuentaService implements AbrirCuentaUseCase, ConsultarCuentaUseCase
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public Cuenta consultarPorNumeroCuenta(String numeroCuenta) {
         return cuentaRepository.buscarPorNumeroCuenta(numeroCuenta)
                 .orElseThrow(() -> new CuentaNoEncontradaException(numeroCuenta));

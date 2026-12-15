@@ -1,6 +1,6 @@
 package com.corebancario.cuentas.application.service;
 
-import com.corebancario.cuentas.application.port.in.AbrirCuentaCommand;
+import com.corebancario.cuentas.application.port.in.cuenta.AbrirCuentaCommand;
 import com.corebancario.cuentas.application.port.out.ClientesNoDisponibleException;
 import com.corebancario.cuentas.application.port.out.ConsultaClientesPort;
 import com.corebancario.cuentas.application.port.out.CuentaRepositoryPort;
@@ -120,7 +120,7 @@ class CuentaServiceTest {
 
     @Test
     void cambiarEstado_fallaSiLaCuentaEstaCongelada() {
-        Cuenta cuentaCongelada = Cuenta.reconstruir("CTA-0001", TipoCuenta.AHORROS, new BigDecimal("1000"), EstadoCuenta.CONGELADA, CLIENTE_ID);
+        Cuenta cuentaCongelada = Cuenta.reconstruir("CTA-0001", TipoCuenta.AHORROS, new BigDecimal("1000"), new BigDecimal("1000"), EstadoCuenta.CONGELADA, CLIENTE_ID);
         given(cuentaRepository.buscarPorNumeroCuenta("CTA-0001")).willReturn(Optional.of(cuentaCongelada));
 
         assertThatThrownBy(() -> cuentaService.cambiarEstado("CTA-0001", EstadoCuenta.ACTIVA))
@@ -130,7 +130,7 @@ class CuentaServiceTest {
 
     @Test
     void cambiarEstado_exitoso() {
-        Cuenta cuentaActiva = Cuenta.reconstruir("CTA-0001", TipoCuenta.AHORROS, new BigDecimal("1000"), EstadoCuenta.ACTIVA, CLIENTE_ID);
+        Cuenta cuentaActiva = Cuenta.reconstruir("CTA-0001", TipoCuenta.AHORROS, new BigDecimal("1000"), new BigDecimal("1000"), EstadoCuenta.ACTIVA, CLIENTE_ID);
         given(cuentaRepository.buscarPorNumeroCuenta("CTA-0001")).willReturn(Optional.of(cuentaActiva));
         given(cuentaRepository.actualizar(any())).willAnswer(invocation -> invocation.getArgument(0));
 

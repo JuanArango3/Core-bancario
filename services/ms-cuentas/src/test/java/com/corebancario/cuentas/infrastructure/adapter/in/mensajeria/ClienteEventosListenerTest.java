@@ -1,10 +1,10 @@
 package com.corebancario.cuentas.infrastructure.adapter.in.mensajeria;
 
-import com.corebancario.cuentas.application.port.in.ReplicarClienteCambioDeEstadoCommand;
-import com.corebancario.cuentas.application.port.in.ReplicarClienteCambioDeNombreCommand;
-import com.corebancario.cuentas.application.port.in.ReplicarClienteCreadoCommand;
-import com.corebancario.cuentas.application.port.in.ReplicarClienteEliminadoCommand;
-import com.corebancario.cuentas.application.port.in.ReplicarClienteUseCase;
+import com.corebancario.cuentas.application.port.in.replicarcliente.ReplicarClienteCambioDeEstadoCommand;
+import com.corebancario.cuentas.application.port.in.replicarcliente.ReplicarClienteCambioDeNombreCommand;
+import com.corebancario.cuentas.application.port.in.replicarcliente.ReplicarClienteCreadoCommand;
+import com.corebancario.cuentas.application.port.in.replicarcliente.ReplicarClienteEliminadoCommand;
+import com.corebancario.cuentas.application.port.in.replicarcliente.ReplicarClienteUseCase;
 import com.corebancario.cuentas.domain.model.EstadoCliente;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.junit.jupiter.api.BeforeEach;

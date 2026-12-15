@@ -1,4 +1,4 @@
-package com.corebancario.cuentas.application.port.in;
+package com.corebancario.cuentas.application.port.in.cuenta;
 
 import com.corebancario.cuentas.domain.model.Cuenta;
 

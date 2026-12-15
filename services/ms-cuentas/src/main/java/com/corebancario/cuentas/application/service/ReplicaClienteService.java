@@ -1,6 +1,6 @@
 package com.corebancario.cuentas.application.service;
 
-import com.corebancario.cuentas.application.port.in.*;
+import com.corebancario.cuentas.application.port.in.replicarcliente.*;
 import com.corebancario.cuentas.application.port.out.ClienteReferenciaRepositoryPort;
 import com.corebancario.cuentas.application.port.out.EventoProcesadoRepositoryPort;
 import com.corebancario.cuentas.domain.model.ClienteReferencia;
