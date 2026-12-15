@@ -78,6 +78,19 @@ class CuentaPersistenceAdapterIT {
     }
 
     @Test
+    void buscarPorClienteId_devuelveSoloLasCuentasDelCliente() {
+        UUID clienteId = UUID.randomUUID();
+        adapter.crear(Cuenta.abrir("CTA-0005", TipoCuenta.AHORROS, BigDecimal.ZERO, clienteId));
+        adapter.crear(Cuenta.abrir("CTA-0006", TipoCuenta.CORRIENTE, BigDecimal.ZERO, clienteId));
+        adapter.crear(Cuenta.abrir("CTA-0007", TipoCuenta.AHORROS, BigDecimal.ZERO, UUID.randomUUID()));
+
+        assertThat(adapter.buscarPorClienteId(clienteId))
+                .extracting(Cuenta::getNumeroCuenta)
+                .containsExactlyInAnyOrder("CTA-0005", "CTA-0006");
+        assertThat(adapter.buscarPorClienteId(UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
     void buscarParaActualizar_devuelveLaCuenta() throws SQLException {
         insertarCuentaConfirmada("CTA-0010");
 

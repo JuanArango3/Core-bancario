@@ -6,7 +6,9 @@ import com.corebancario.cuentas.domain.model.Cuenta;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
@@ -50,5 +52,12 @@ class CuentaPersistenceAdapter implements CuentaRepositoryPort {
     @Override
     public boolean existePorNumeroCuenta(String numeroCuenta) {
         return repository.existsById(numeroCuenta);
+    }
+
+    @Override
+    public List<Cuenta> buscarPorClienteId(UUID clienteId) {
+        return repository.findByClienteId(clienteId).stream()
+                .map(CuentaPersistenceMapper::toDomain)
+                .toList();
     }
 }

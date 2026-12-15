@@ -2,7 +2,9 @@ package com.corebancario.cuentas.application.port.out;
 
 import com.corebancario.cuentas.domain.model.Cuenta;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 public interface CuentaRepositoryPort {
 
@@ -22,4 +24,6 @@ public interface CuentaRepositoryPort {
     Cuenta buscarPorNumeroCuentaParaActualizar(String numeroCuenta);
 
     boolean existePorNumeroCuenta(String numeroCuenta);
+
+    List<Cuenta> buscarPorClienteId(UUID clienteId);
 }

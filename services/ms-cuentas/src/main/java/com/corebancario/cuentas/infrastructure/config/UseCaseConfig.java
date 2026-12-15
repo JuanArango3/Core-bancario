@@ -4,6 +4,7 @@ import com.corebancario.cuentas.application.port.out.*;
 import com.corebancario.cuentas.application.service.CuentaService;
 import com.corebancario.cuentas.application.service.MovimientoService;
 import com.corebancario.cuentas.application.service.ReplicaClienteService;
+import com.corebancario.cuentas.application.service.ReporteService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -34,5 +35,13 @@ class UseCaseConfig {
     @Bean
     MovimientoService movimientoService(CuentaRepositoryPort cuentaRepositoryPort, MovimientoRepositoryPort movimientoRepositoryPort, Clock clock) {
         return new MovimientoService(cuentaRepositoryPort, movimientoRepositoryPort, clock);
+    }
+
+    @Bean
+    ReporteService reporteService(ClienteReferenciaRepositoryPort clienteReferenciaRepositoryPort,
+                                  CuentaRepositoryPort cuentaRepositoryPort,
+                                  MovimientoRepositoryPort movimientoRepositoryPort,
+                                  Clock clock) {
+        return new ReporteService(clienteReferenciaRepositoryPort, cuentaRepositoryPort, movimientoRepositoryPort, clock);
     }
 }

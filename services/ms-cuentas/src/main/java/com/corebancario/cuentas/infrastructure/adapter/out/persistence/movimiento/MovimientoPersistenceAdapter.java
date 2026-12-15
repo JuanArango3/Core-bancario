@@ -6,6 +6,8 @@ import com.corebancario.cuentas.domain.model.Movimiento;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -28,5 +30,12 @@ class MovimientoPersistenceAdapter implements MovimientoRepositoryPort {
     @Override
     public Optional<Movimiento> consultarMovimientoPorId(UUID movimientoId) {
         return repository.findById(movimientoId).map(MovimientoPersistenceMapper::toDomain);
+    }
+
+    @Override
+    public List<Movimiento> buscarPorClienteEntre(UUID clienteId, Instant desde, Instant hasta) {
+        return repository.buscarPorClienteEntre(clienteId, desde, hasta).stream()
+                .map(MovimientoPersistenceMapper::toDomain)
+                .toList();
     }
 }

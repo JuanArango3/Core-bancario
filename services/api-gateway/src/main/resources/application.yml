@@ -17,7 +17,7 @@ spring:
             - id: ms-cuentas
               uri: ${CUENTAS_URL:http://localhost:8082}
               predicates:
-                - Path=/api/cuentas/**,/api/movimientos/**
+                - Path=/api/cuentas/**,/api/movimientos/**,/api/reportes/**
 
 server:
   port: ${SERVER_PORT:8080}
