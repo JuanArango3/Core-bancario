@@ -1,0 +1,18 @@
+package com.corebancario.cuentas.application.port.out;
+
+import com.corebancario.cuentas.domain.model.Cuenta;
+
+import java.util.Optional;
+
+public interface CuentaRepositoryPort {
+
+    /**
+     * Inserta una cuenta nueva. Nunca sobrescribe: si ya existe una cuenta con ese número (p. ej. dos aperturas
+     * simultáneas), falla por la clave primaria.
+     */
+    Cuenta crear(Cuenta cuenta);
+
+    Optional<Cuenta> buscarPorNumeroCuenta(String numeroCuenta);
+
+    boolean existePorNumeroCuenta(String numeroCuenta);
+}
