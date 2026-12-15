@@ -1,4 +1,4 @@
-package com.corebancario.cuentas.infrastructure.adapter.out.persistence;
+package com.corebancario.cuentas.infrastructure.adapter.out.persistence.cliente;
 
 import com.corebancario.cuentas.TestcontainersConfiguration;
 import com.corebancario.cuentas.domain.model.ClienteReferencia;
@@ -14,15 +14,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /** Slice JPA contra Postgres real: migraciones de Flyway + validación del esquema por Hibernate. */
 @DataJpaTest
-@Import({TestcontainersConfiguration.class, ClienteReferenciaPersistenceAdapter.class,
-        EventoProcesadoPersistenceAdapter.class})
+@Import({TestcontainersConfiguration.class, ClienteReferenciaPersistenceAdapter.class})
 class ClienteReferenciaPersistenceAdapterIT {
 
     @Autowired
     ClienteReferenciaPersistenceAdapter clientes;
-
-    @Autowired
-    EventoProcesadoPersistenceAdapter eventosProcesados;
 
     @Test
     void guardaYActualizaUnCliente() {
@@ -41,13 +37,5 @@ class ClienteReferenciaPersistenceAdapterIT {
     @Test
     void buscarPorClienteId_inexistente() {
         assertThat(clientes.buscarPorClienteId(UUID.randomUUID())).isEmpty();
-    }
-
-    @Test
-    void registrarSiEsNuevo_soloLaPrimeraVez() {
-        UUID eventoId = UUID.randomUUID();
-
-        assertThat(eventosProcesados.registrarSiEsNuevo(eventoId)).isTrue();
-        assertThat(eventosProcesados.registrarSiEsNuevo(eventoId)).isFalse();
     }
 }

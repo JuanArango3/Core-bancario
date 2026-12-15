@@ -1,4 +1,4 @@
-package com.corebancario.cuentas.infrastructure.adapter.out.persistence;
+package com.corebancario.cuentas.infrastructure.adapter.out.persistence.cliente;
 
 import com.corebancario.cuentas.domain.model.EstadoCliente;
 import jakarta.persistence.Column;

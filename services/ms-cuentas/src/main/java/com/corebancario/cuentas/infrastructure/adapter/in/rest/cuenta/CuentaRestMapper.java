@@ -1,4 +1,4 @@
-package com.corebancario.cuentas.infrastructure.adapter.in.rest;
+package com.corebancario.cuentas.infrastructure.adapter.in.rest.cuenta;
 
 import com.corebancario.cuentas.application.port.in.cuenta.AbrirCuentaCommand;
 import com.corebancario.cuentas.domain.model.Cuenta;

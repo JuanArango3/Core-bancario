@@ -1,4 +1,4 @@
-package com.corebancario.cuentas.infrastructure.adapter.out.persistence;
+package com.corebancario.cuentas.infrastructure.adapter.out.persistence.cuenta;
 
 import com.corebancario.cuentas.domain.model.EstadoCuenta;
 import com.corebancario.cuentas.domain.model.TipoCuenta;
