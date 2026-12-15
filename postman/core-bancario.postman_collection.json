@@ -1,0 +1,2584 @@
+{
+  "info": {
+    "name": "Core Bancario",
+    "description": "Colección general de ms-clientes y ms-cuentas a través del API Gateway (`baseUrl` = http://localhost:8080).\n\n**Con el Collection Runner:** ejecuta toda la colección en orden. Cada ejecución crea su propio cliente y sus cuentas, así que se puede repetir.\n\n**A mano:** envía \"Crear cliente\" y \"Abrir cuenta\" y después las peticiones que quieras de las carpetas 1 a 5. Los identificadores (`clienteId`, `numeroCuenta`, `movimientoId`...) se guardan solos en las variables de la colección. Las peticiones sobre la segunda cuenta necesitan además \"Abrir segunda cuenta\" e \"Inactivar segunda cuenta\", y las que consultan un movimiento, haber registrado uno. La carpeta 6 deja al cliente eliminado.\n\n**Reporte:** ms-cuentas recibe los datos del cliente por Kafka, con algo de retraso. \"Generar reporte\" espera a que lleguen, con un límite de unos 10 s.\n\nErrores en formato ProblemDetail (RFC 9457): 400 validación, 404 no encontrado, 409 duplicado, 422 regla de negocio, 503 dependencia no disponible.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Rango del reporte: de ayer a mañana (UTC), para que incluya el día de hoy en cualquier zona horaria",
+          "const dia = desplazamiento => new Date(Date.now() + desplazamiento * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);",
+          "pm.collectionVariables.set('desde', dia(-1));",
+          "pm.collectionVariables.set('hasta', dia(1));"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "clienteId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identificacion",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "nombreCliente",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "numeroCuenta",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "numeroCuenta2",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "movimientoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "saldoDisponible",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "desde",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "hasta",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Clientes",
+      "description": "Crear → consultar → actualizar → inactivar → activar. El cliente queda ACTIVO, necesario para abrir cuentas. Se elimina en la última carpeta.",
+      "item": [
+        {
+          "name": "Crear cliente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Identificación única por ejecución para poder repetir la colección sin chocar con el 409",
+                  "pm.collectionVariables.set('identificacion', 'ID-' + Date.now().toString().slice(-10));",
+                  "// Se olvida lo de la ejecución anterior: si esta creación falla, las siguientes no deben pasar con datos viejos",
+                  "['clienteId', 'nombreCliente', 'numeroCuenta', 'numeroCuenta2', 'movimientoId', 'saldoDisponible']",
+                  "    .forEach(variable => pm.collectionVariables.set(variable, ''));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Cliente activo con clienteId', () => {",
+                  "    pm.expect(body.clienteId).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.identificacion).to.eql(pm.collectionVariables.get('identificacion'));",
+                  "    pm.expect(body.estado).to.eql('ACTIVO');",
+                  "});",
+                  "pm.test('No devuelve la contraseña', () => pm.expect(body).to.not.have.property('contrasena'));",
+                  "pm.test('Location apunta al recurso creado', () => {",
+                  "    pm.expect(pm.response.headers.get('Location')).to.include('/api/clientes/' + body.clienteId);",
+                  "});",
+                  "pm.collectionVariables.set('clienteId', body.clienteId);",
+                  "pm.collectionVariables.set('nombreCliente', body.nombre);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identificacion\": \"{{identificacion}}\",\n  \"nombre\": \"Nombre Prueba\",\n  \"genero\": \"MASCULINO\",\n  \"fechaNacimiento\": \"1990-01-15\",\n  \"direccion\": \"Calle Ejemplo 123\",\n  \"telefono\": \"555-0100\",\n  \"contrasena\": \"1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/clientes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "clientes"
+              ]
+            },
+            "description": "Crea un cliente ACTIVO. `genero`: MASCULINO | FEMENINO | OTRO. Debe ser mayor de edad (18) y la contraseña tener 4 dígitos. Guarda `clienteId` y `nombreCliente`, y olvida las cuentas y el movimiento del cliente anterior."
+          }
+        },
+        {
+          "name": "Consultar cliente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Devuelve el cliente creado', () => {",
+                  "    pm.expect(pm.response.json().clienteId).to.eql(pm.collectionVariables.get('clienteId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/clientes/{{clienteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "clientes",
+                "{{clienteId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Actualizar datos personales",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Datos actualizados e identificación intacta', () => {",
+                  "    pm.expect(body.nombre).to.eql('Nombre Actualizado');",
+                  "    pm.expect(body.direccion).to.eql('Calle Ejemplo 456');",
+                  "    pm.expect(body.identificacion).to.eql(pm.collectionVariables.get('identificacion'));",
+                  "});",
+                  "pm.test('No devuelve la contraseña', () => pm.expect(body).to.not.have.property('contrasena'));",
+                  "pm.collectionVariables.set('nombreCliente', body.nombre);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Nombre Actualizado\",\n  \"genero\": \"FEMENINO\",\n  \"fechaNacimiento\": \"1990-01-15\",\n  \"direccion\": \"Calle Ejemplo 456\",\n  \"telefono\": \"555-0101\",\n  \"contrasena\": \"5678\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/clientes/{{clienteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "clientes",
+                "{{clienteId}}"
+              ]
+            },
+            "description": "Reemplaza los datos personales. La identificación no se envía: es inmutable. Solo permitido si el cliente está ACTIVO. El nuevo nombre llega a ms-cuentas por Kafka."
+          }
+        },
+        {
+          "name": "Inactivar cliente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Estado INACTIVO', () => pm.expect(pm.response.json().estado).to.eql('INACTIVO'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/clientes/{{clienteId}}/estado?nuevoEstado=INACTIVO",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "clientes",
+                "{{clienteId}}",
+                "estado"
+              ],
+              "query": [
+                {
+                  "key": "nuevoEstado",
+                  "value": "INACTIVO",
+                  "description": "ACTIVO | INACTIVO | ELIMINADO"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Activar cliente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Estado ACTIVO', () => pm.expect(pm.response.json().estado).to.eql('ACTIVO'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/clientes/{{clienteId}}/estado?nuevoEstado=ACTIVO",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "clientes",
+                "{{clienteId}}",
+                "estado"
+              ],
+              "query": [
+                {
+                  "key": "nuevoEstado",
+                  "value": "ACTIVO",
+                  "description": "ACTIVO | INACTIVO | ELIMINADO"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Cuentas",
+      "description": "Abre dos cuentas al cliente. La principal (`numeroCuenta`) queda ACTIVA para registrar movimientos; la segunda (`numeroCuenta2`) queda INACTIVA para probar los rechazos, y al final se congela.",
+      "item": [
+        {
+          "name": "Abrir cuenta",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Número único por ejecución (máximo 20 caracteres)",
+                  "pm.collectionVariables.set('numeroCuenta', 'CTA-' + Date.now());",
+                  "['movimientoId', 'saldoDisponible'].forEach(variable => pm.collectionVariables.set(variable, ''));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Cuenta activa del cliente, con el saldo inicial como saldo disponible', () => {",
+                  "    pm.expect(body.numeroCuenta).to.eql(pm.collectionVariables.get('numeroCuenta'));",
+                  "    pm.expect(body.clienteId).to.eql(pm.collectionVariables.get('clienteId'));",
+                  "    pm.expect(body.tipo).to.eql('AHORROS');",
+                  "    pm.expect(body.estado).to.eql('ACTIVA');",
+                  "    pm.expect(body.saldo).to.eql(body.saldoInicial);",
+                  "});",
+                  "pm.test('Location apunta al recurso creado', () => {",
+                  "    pm.expect(pm.response.headers.get('Location')).to.include('/api/cuentas/' + body.numeroCuenta);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroCuenta\": \"{{numeroCuenta}}\",\n  \"tipo\": \"AHORROS\",\n  \"saldoInicial\": 2000,\n  \"clienteId\": \"{{clienteId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/cuentas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cuentas"
+              ]
+            },
+            "description": "Abre la cuenta principal. `tipo`: AHORROS | CORRIENTE. ms-cuentas comprueba en ms-clientes que el cliente esté ACTIVO; si ms-clientes no responde, devuelve 503."
+          }
+        },
+        {
+          "name": "Abrir segunda cuenta",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Número único por ejecución (máximo 20 caracteres)",
+                  "pm.collectionVariables.set('numeroCuenta2', 'CTA2-' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Cuenta activa del cliente, con el saldo inicial como saldo disponible', () => {",
+                  "    pm.expect(body.numeroCuenta).to.eql(pm.collectionVariables.get('numeroCuenta2'));",
+                  "    pm.expect(body.clienteId).to.eql(pm.collectionVariables.get('clienteId'));",
+                  "    pm.expect(body.tipo).to.eql('CORRIENTE');",
+                  "    pm.expect(body.estado).to.eql('ACTIVA');",
+                  "    pm.expect(body.saldo).to.eql(body.saldoInicial);",
+                  "});",
+                  "pm.test('Location apunta al recurso creado', () => {",
+                  "    pm.expect(pm.response.headers.get('Location')).to.include('/api/cuentas/' + body.numeroCuenta);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroCuenta\": \"{{numeroCuenta2}}\",\n  \"tipo\": \"CORRIENTE\",\n  \"saldoInicial\": 0,\n  \"clienteId\": \"{{clienteId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/cuentas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cuentas"
+              ]
+            },
+            "description": "Cuenta corriente sin saldo, para ver un reporte con varias cuentas y probar los estados sin tocar la principal."
+          }
+        },
+        {
+          "name": "Consultar cuenta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Devuelve la cuenta abierta', () => {",
+                  "    pm.expect(pm.response.json().numeroCuenta).to.eql(pm.collectionVariables.get('numeroCuenta'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cuentas/{{numeroCuenta}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cuentas",
+                "{{numeroCuenta}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Inactivar cuenta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Estado INACTIVA', () => pm.expect(pm.response.json().estado).to.eql('INACTIVA'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cuentas/{{numeroCuenta}}/estado?nuevoEstado=INACTIVA",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cuentas",
+                "{{numeroCuenta}}",
+                "estado"
+              ],
+              "query": [
+                {
+                  "key": "nuevoEstado",
+                  "value": "INACTIVA",
+                  "description": "ACTIVA | INACTIVA | CONGELADA"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Activar cuenta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Estado ACTIVA', () => pm.expect(pm.response.json().estado).to.eql('ACTIVA'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cuentas/{{numeroCuenta}}/estado?nuevoEstado=ACTIVA",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cuentas",
+                "{{numeroCuenta}}",
+                "estado"
+              ],
+              "query": [
+                {
+                  "key": "nuevoEstado",
+                  "value": "ACTIVA",
+                  "description": "ACTIVA | INACTIVA | CONGELADA"
+                }
+              ]
+            },
+            "description": "Deja la cuenta principal ACTIVA: solo así admite movimientos."
+          }
+        },
+        {
+          "name": "Inactivar segunda cuenta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Estado INACTIVA', () => pm.expect(pm.response.json().estado).to.eql('INACTIVA'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cuentas/{{numeroCuenta2}}/estado?nuevoEstado=INACTIVA",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cuentas",
+                "{{numeroCuenta2}}",
+                "estado"
+              ],
+              "query": [
+                {
+                  "key": "nuevoEstado",
+                  "value": "INACTIVA",
+                  "description": "ACTIVA | INACTIVA | CONGELADA"
+                }
+              ]
+            },
+            "description": "Prepara \"Movimiento en cuenta inactiva (422)\"."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Movimientos",
+      "description": "El `monto` lleva signo: positivo es un depósito, negativo un retiro. Los movimientos no se modifican ni se eliminan. `movimientoId` y `saldoDisponible` guardan los del último registrado.",
+      "item": [
+        {
+          "name": "Registrar depósito",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('DEPOSITO que actualiza el saldo disponible', () => {",
+                  "    pm.expect(body.numeroCuenta).to.eql(pm.collectionVariables.get('numeroCuenta'));",
+                  "    pm.expect(body.tipo).to.eql('DEPOSITO');",
+                  "    pm.expect(body.movimiento).to.eql(600);",
+                  "    pm.expect(body.saldoDisponible).to.be.closeTo(body.saldoInicial + body.movimiento, 0.001);",
+                  "});",
+                  "pm.test('Location apunta al recurso creado', () => {",
+                  "    pm.expect(pm.response.headers.get('Location')).to.include('/api/movimientos/' + body.movimientoId);",
+                  "});",
+                  "pm.collectionVariables.set('movimientoId', body.movimientoId);",
+                  "pm.collectionVariables.set('saldoDisponible', String(body.saldoDisponible));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroCuenta\": \"{{numeroCuenta}}\",\n  \"monto\": 600\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/movimientos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "movimientos"
+              ]
+            },
+            "description": "En la respuesta, `saldoInicial` es el saldo de la cuenta justo antes del movimiento."
+          }
+        },
+        {
+          "name": "Registrar retiro",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('RETIRO que actualiza el saldo disponible', () => {",
+                  "    pm.expect(body.numeroCuenta).to.eql(pm.collectionVariables.get('numeroCuenta'));",
+                  "    pm.expect(body.tipo).to.eql('RETIRO');",
+                  "    pm.expect(body.movimiento).to.eql(-575);",
+                  "    pm.expect(body.saldoDisponible).to.be.closeTo(body.saldoInicial + body.movimiento, 0.001);",
+                  "});",
+                  "pm.test('Location apunta al recurso creado', () => {",
+                  "    pm.expect(pm.response.headers.get('Location')).to.include('/api/movimientos/' + body.movimientoId);",
+                  "});",
+                  "pm.collectionVariables.set('movimientoId', body.movimientoId);",
+                  "pm.collectionVariables.set('saldoDisponible', String(body.saldoDisponible));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroCuenta\": \"{{numeroCuenta}}\",\n  \"monto\": -575\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/movimientos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "movimientos"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Consultar movimiento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Devuelve el último movimiento registrado', () => {",
+                  "    pm.expect(pm.response.json().movimientoId).to.eql(pm.collectionVariables.get('movimientoId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/movimientos/{{movimientoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "movimientos",
+                "{{movimientoId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Consultar cuenta después de los movimientos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('El saldo inicial de la cuenta no cambia', () => pm.expect(body.saldoInicial).to.eql(2000));",
+                  "pm.test('El saldo es el que dejó el último movimiento', () => {",
+                  "    pm.expect(String(body.saldo)).to.eql(pm.collectionVariables.get('saldoDisponible'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cuentas/{{numeroCuenta}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cuentas",
+                "{{numeroCuenta}}"
+              ]
+            },
+            "description": "`saldoInicial` es el saldo de apertura (2000, el de \"Abrir cuenta\"); `saldo` es el disponible. Tras un depósito de 600 y un retiro de 575 es 2025. Requiere haber registrado algún movimiento."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Reporte de estado de cuenta",
+      "description": "Cuentas del cliente con sus saldos y los movimientos del período.",
+      "item": [
+        {
+          "name": "Generar reporte",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// ms-cuentas conoce al cliente por los eventos de Kafka, que pueden tardar un momento. Antes de enviar la petición",
+                  "// se consulta el reporte hasta que aparezca el cliente con su nombre actual, como máximo 20 veces (unos 10 s).",
+                  "// Si no aparece, la petición se envía igual y sus tests fallan.",
+                  "const MAX_INTENTOS = 20;",
+                  "const ESPERA_MS = 500;",
+                  "const nombreEsperado = pm.collectionVariables.get('nombreCliente');",
+                  "const reporte = pm.variables.replaceIn('{{baseUrl}}/api/reportes?clienteId={{clienteId}}&fecha={{desde}},{{hasta}}');",
+                  "",
+                  "function esperarReplica(intento) {",
+                  "    pm.sendRequest(reporte, (error, respuesta) => {",
+                  "        // Solo se reintenta lo que se resuelve esperando: cliente aún desconocido (404) o con el nombre anterior",
+                  "        const pendiente = !error && (respuesta.code === 404",
+                  "            || (respuesta.code === 200 && respuesta.json().nombreCliente !== nombreEsperado));",
+                  "        if (!pendiente) {",
+                  "            return;",
+                  "        }",
+                  "        if (intento >= MAX_INTENTOS) {",
+                  "            console.warn('La réplica no se actualizó tras ' + intento + ' intentos. ¿Están en marcha Kafka y ambos servicios?');",
+                  "            return;",
+                  "        }",
+                  "        setTimeout(() => esperarReplica(intento + 1), ESPERA_MS);",
+                  "    });",
+                  "}",
+                  "",
+                  "if (pm.collectionVariables.get('clienteId')) {",
+                  "    esperarReplica(1);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Cliente y período solicitados', () => {",
+                  "    pm.expect(body.nombreCliente).to.eql(pm.collectionVariables.get('nombreCliente'));",
+                  "    pm.expect(body.desde).to.eql(pm.collectionVariables.get('desde'));",
+                  "    pm.expect(body.hasta).to.eql(pm.collectionVariables.get('hasta'));",
+                  "});",
+                  "pm.test('Incluye las cuentas abiertas al cliente, con sus saldos', () => {",
+                  "    const abiertas = ['numeroCuenta', 'numeroCuenta2'].map(v => pm.collectionVariables.get(v)).filter(Boolean);",
+                  "    pm.expect(abiertas, 'Ejecuta antes \"Abrir cuenta\"').to.not.be.empty;",
+                  "    pm.expect(body.cuentas.map(c => c.numeroCuenta)).to.include.members(abiertas);",
+                  "    body.cuentas.forEach(c => {",
+                  "        pm.expect(c.saldoInicial).to.be.a('number');",
+                  "        pm.expect(c.saldo).to.be.a('number');",
+                  "    });",
+                  "});",
+                  "// Sin movimientos registrados no hay nada que comprobar: se marca como omitido, no como correcto",
+                  "const hayMovimiento = Boolean(pm.collectionVariables.get('movimientoId'));",
+                  "const testConMovimiento = (nombre, prueba) => hayMovimiento ? pm.test(nombre, prueba) : pm.test.skip(nombre, prueba);",
+                  "testConMovimiento('Incluye el último movimiento registrado en su cuenta', () => {",
+                  "    const cuenta = body.cuentas.find(c => c.numeroCuenta === pm.collectionVariables.get('numeroCuenta'));",
+                  "    pm.expect(cuenta.movimientos.map(m => m.movimientoId)).to.include(pm.collectionVariables.get('movimientoId'));",
+                  "    pm.expect(String(cuenta.saldo)).to.eql(pm.collectionVariables.get('saldoDisponible'));",
+                  "});",
+                  "testConMovimiento('Movimientos del más reciente al más antiguo, con tipo y saldos coherentes', () => {",
+                  "    body.cuentas.forEach(c => {",
+                  "        const fechas = c.movimientos.map(m => Date.parse(m.fecha));",
+                  "        pm.expect(fechas).to.eql([...fechas].sort((a, b) => b - a));",
+                  "        c.movimientos.forEach(m => {",
+                  "            pm.expect(m.tipo).to.eql(m.monto > 0 ? 'DEPOSITO' : 'RETIRO');",
+                  "            pm.expect(m.saldoDisponible).to.be.closeTo(m.saldoInicial + m.monto, 0.001);",
+                  "        });",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reportes?clienteId={{clienteId}}&fecha={{desde}},{{hasta}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reportes"
+              ],
+              "query": [
+                {
+                  "key": "clienteId",
+                  "value": "{{clienteId}}",
+                  "description": "UUID del cliente"
+                },
+                {
+                  "key": "fecha",
+                  "value": "{{desde}},{{hasta}}",
+                  "description": "Rango desde,hasta en formato ISO (AAAA-MM-DD). Incluye ambos días; máximo un año"
+                }
+              ]
+            },
+            "description": "Estado de cuenta del cliente entre `desde` y `hasta`, ambos días incluidos. La colección calcula el rango: de ayer a mañana, para que incluya el día de hoy sea cual sea la zona horaria del negocio. Para probar otro rango, escribe las fechas en el parámetro `fecha` (los tests del período y de los movimientos comprueban el rango calculado).\n\n`saldo` es el saldo actual de la cuenta, no el del cierre del período. Los movimientos van del más reciente al más antiguo.\n\n**Consistencia eventual:** ms-cuentas toma el nombre del cliente de su réplica local, que se alimenta con los eventos de Kafka. Justo después de crear o renombrar al cliente puede responder 404 o el nombre anterior. Por eso el script previo espera a que la réplica esté al día, con un máximo de 20 intentos (unos 10 s). Si se agota, la petición se envía igual y los tests fallan."
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Casos de error",
+      "description": "Errores en formato ProblemDetail, agrupados por recurso. Ninguno modifica los datos.",
+      "item": [
+        {
+          "name": "Clientes",
+          "description": "Necesitan el cliente creado en \"1. Clientes\".",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Aplica a todas las peticiones de la carpeta: los errores salen como ProblemDetail",
+                  "pm.test('Respuesta ProblemDetail (application/problem+json)', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    pm.expect(pm.response.json()).to.have.property('status', pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "item": [
+            {
+              "name": "Crear cliente menor de edad (422)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('422 Unprocessable Content', () => pm.response.to.have.status(422));",
+                      "pm.test('Explica el motivo', () => pm.expect(pm.response.json().detail).to.include('mayor de edad'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identificacion\": \"ID-MENOR-{{$timestamp}}\",\n  \"nombre\": \"Nombre Prueba\",\n  \"genero\": \"OTRO\",\n  \"fechaNacimiento\": \"2020-01-01\",\n  \"direccion\": \"Calle Ejemplo 123\",\n  \"telefono\": \"555-0100\",\n  \"contrasena\": \"1234\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/clientes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "clientes"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Crear cliente con identificación duplicada (409)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('409 Conflict', () => pm.response.to.have.status(409));",
+                      "pm.test('Explica el motivo', () => pm.expect(pm.response.json().detail).to.include(pm.collectionVariables.get('identificacion')));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identificacion\": \"{{identificacion}}\",\n  \"nombre\": \"Nombre Prueba\",\n  \"genero\": \"MASCULINO\",\n  \"fechaNacimiento\": \"1990-01-15\",\n  \"direccion\": \"Calle Ejemplo 123\",\n  \"telefono\": \"555-0100\",\n  \"contrasena\": \"1234\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/clientes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "clientes"
+                  ]
+                },
+                "description": "Reutiliza la identificación del cliente creado."
+              }
+            },
+            {
+              "name": "Crear cliente con campos inválidos (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identificacion\": \"\",\n  \"nombre\": \"\",\n  \"fechaNacimiento\": \"2999-01-01\",\n  \"direccion\": \"Calle Ejemplo 123\",\n  \"telefono\": \"555-0100\",\n  \"contrasena\": \"12a\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/clientes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "clientes"
+                  ]
+                },
+                "description": "Identificación y nombre vacíos, sin género, con fecha de nacimiento futura y contraseña que no es de 4 dígitos."
+              }
+            },
+            {
+              "name": "Crear cliente con contraseña inválida (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identificacion\": \"ID-PWD-{{$timestamp}}\",\n  \"nombre\": \"Nombre Prueba\",\n  \"genero\": \"OTRO\",\n  \"fechaNacimiento\": \"1990-01-15\",\n  \"direccion\": \"Calle Ejemplo 123\",\n  \"telefono\": \"555-0100\",\n  \"contrasena\": \"12345\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/clientes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "clientes"
+                  ]
+                },
+                "description": "La contraseña debe tener exactamente 4 dígitos (0-9)."
+              }
+            },
+            {
+              "name": "Crear cliente con género inexistente (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identificacion\": \"ID-GEN-{{$timestamp}}\",\n  \"nombre\": \"Nombre Prueba\",\n  \"genero\": \"NO_EXISTE\",\n  \"fechaNacimiento\": \"1990-01-15\",\n  \"direccion\": \"Calle Ejemplo 123\",\n  \"telefono\": \"555-0100\",\n  \"contrasena\": \"1234\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/clientes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "clientes"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Consultar cliente inexistente (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
+                      "pm.test('Explica el motivo', () => pm.expect(pm.response.json().detail).to.include('No existe un cliente'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/clientes/{{$randomUUID}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "clientes",
+                    "{{$randomUUID}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Consultar con clienteId que no es UUID (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/clientes/no-es-un-uuid",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "clientes",
+                    "no-es-un-uuid"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Cambiar estado a un valor inexistente (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/clientes/{{clienteId}}/estado?nuevoEstado=SUSPENDIDO",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "clientes",
+                    "{{clienteId}}",
+                    "estado"
+                  ],
+                  "query": [
+                    {
+                      "key": "nuevoEstado",
+                      "value": "SUSPENDIDO"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Cambiar estado sin parámetro nuevoEstado (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/clientes/{{clienteId}}/estado",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "clientes",
+                    "{{clienteId}}",
+                    "estado"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cuentas",
+          "description": "Necesitan el cliente y la cuenta de las carpetas 1 y 2.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Aplica a todas las peticiones de la carpeta: los errores salen como ProblemDetail",
+                  "pm.test('Respuesta ProblemDetail (application/problem+json)', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    pm.expect(pm.response.json()).to.have.property('status', pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "item": [
+            {
+              "name": "Abrir cuenta con número duplicado (409)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('409 Conflict', () => pm.response.to.have.status(409));",
+                      "pm.test('Explica el motivo', () => pm.expect(pm.response.json().detail).to.include(pm.collectionVariables.get('numeroCuenta')));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"numeroCuenta\": \"{{numeroCuenta}}\",\n  \"tipo\": \"AHORROS\",\n  \"saldoInicial\": 2000,\n  \"clienteId\": \"{{clienteId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/cuentas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "cuentas"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Abrir cuenta a un cliente inexistente (422)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('422 Unprocessable Content', () => pm.response.to.have.status(422));",
+                      "pm.test('Explica el motivo', () => pm.expect(pm.response.json().detail).to.include('No existe un cliente'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"numeroCuenta\": \"CTA-X-{{$timestamp}}\",\n  \"tipo\": \"AHORROS\",\n  \"saldoInicial\": 2000,\n  \"clienteId\": \"{{$randomUUID}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/cuentas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "cuentas"
+                  ]
+                },
+                "description": "Es 422 y no 404: el recurso que se crea es la cuenta; el cliente es un dato que no cumple la regla."
+              }
+            },
+            {
+              "name": "Abrir cuenta con saldo negativo (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"numeroCuenta\": \"CTA-X-{{$timestamp}}\",\n  \"tipo\": \"AHORROS\",\n  \"saldoInicial\": -1,\n  \"clienteId\": \"{{clienteId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/cuentas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "cuentas"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Abrir cuenta con tipo inexistente (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"numeroCuenta\": \"CTA-X-{{$timestamp}}\",\n  \"tipo\": \"NO_EXISTE\",\n  \"saldoInicial\": 2000,\n  \"clienteId\": \"{{clienteId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/cuentas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "cuentas"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Consultar cuenta inexistente (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
+                      "pm.test('Explica el motivo', () => pm.expect(pm.response.json().detail).to.eql('No existe una cuenta con número CTA-NO-EXISTE'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/cuentas/CTA-NO-EXISTE",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "cuentas",
+                    "CTA-NO-EXISTE"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Cambiar estado a un valor inexistente (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/cuentas/{{numeroCuenta}}/estado?nuevoEstado=SUSPENDIDA",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "cuentas",
+                    "{{numeroCuenta}}",
+                    "estado"
+                  ],
+                  "query": [
+                    {
+                      "key": "nuevoEstado",
+                      "value": "SUSPENDIDA"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Movimientos",
+          "description": "Necesitan las cuentas de la carpeta 2: la principal ACTIVA y la segunda INACTIVA.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Aplica a todas las peticiones de la carpeta: los errores salen como ProblemDetail",
+                  "pm.test('Respuesta ProblemDetail (application/problem+json)', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    pm.expect(pm.response.json()).to.have.property('status', pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "item": [
+            {
+              "name": "Retiro sin saldo suficiente (422)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('422 Unprocessable Content', () => pm.response.to.have.status(422));",
+                      "pm.test('Explica el motivo', () => pm.expect(pm.response.json().detail).to.eql('Saldo no disponible'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"numeroCuenta\": \"{{numeroCuenta}}\",\n  \"monto\": -99999999\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/movimientos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "movimientos"
+                  ]
+                },
+                "description": "F3 del enunciado: mensaje \"Saldo no disponible\". No registra el movimiento ni cambia el saldo."
+              }
+            },
+            {
+              "name": "Movimiento con monto cero (422)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('422 Unprocessable Content', () => pm.response.to.have.status(422));",
+                      "pm.test('Explica el motivo', () => pm.expect(pm.response.json().detail).to.eql('El monto del movimiento no puede ser cero'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"numeroCuenta\": \"{{numeroCuenta}}\",\n  \"monto\": 0\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/movimientos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "movimientos"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Movimiento en cuenta inactiva (422)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('422 Unprocessable Content', () => pm.response.to.have.status(422));",
+                      "pm.test('Explica el motivo', () => pm.expect(pm.response.json().detail).to.include('no está activa'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"numeroCuenta\": \"{{numeroCuenta2}}\",\n  \"monto\": 10\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/movimientos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "movimientos"
+                  ]
+                },
+                "description": "Usa la segunda cuenta, que \"Inactivar segunda cuenta\" dejó INACTIVA."
+              }
+            },
+            {
+              "name": "Movimiento con más de dos decimales (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"numeroCuenta\": \"{{numeroCuenta}}\",\n  \"monto\": 10.001\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/movimientos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "movimientos"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Movimiento sin monto (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"numeroCuenta\": \"{{numeroCuenta}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/movimientos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "movimientos"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Movimiento en cuenta inexistente (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
+                      "pm.test('Explica el motivo', () => pm.expect(pm.response.json().detail).to.eql('No existe una cuenta con número CTA-NO-EXISTE'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"numeroCuenta\": \"CTA-NO-EXISTE\",\n  \"monto\": 10\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/movimientos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "movimientos"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Consultar movimiento inexistente (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
+                      "pm.test('Explica el motivo', () => pm.expect(pm.response.json().detail).to.eql('Movimiento no encontrado'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/movimientos/{{$randomUUID}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "movimientos",
+                    "{{$randomUUID}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Consultar con movimientoId que no es UUID (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/movimientos/no-es-un-uuid",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "movimientos",
+                    "no-es-un-uuid"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reporte",
+          "description": "Necesitan el cliente de la carpeta 1.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Aplica a todas las peticiones de la carpeta: los errores salen como ProblemDetail",
+                  "pm.test('Respuesta ProblemDetail (application/problem+json)', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    pm.expect(pm.response.json()).to.have.property('status', pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "item": [
+            {
+              "name": "Reporte de un cliente inexistente (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
+                      "pm.test('Explica el motivo', () => pm.expect(pm.response.json().detail).to.include('Cliente no encontrado'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/reportes?clienteId={{$randomUUID}}&fecha={{desde}},{{hasta}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "reportes"
+                  ],
+                  "query": [
+                    {
+                      "key": "clienteId",
+                      "value": "{{$randomUUID}}"
+                    },
+                    {
+                      "key": "fecha",
+                      "value": "{{desde}},{{hasta}}"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Reporte con una sola fecha (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/reportes?clienteId={{clienteId}}&fecha=2026-01-10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "reportes"
+                  ],
+                  "query": [
+                    {
+                      "key": "clienteId",
+                      "value": "{{clienteId}}"
+                    },
+                    {
+                      "key": "fecha",
+                      "value": "2026-01-10"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Reporte sin fechas (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/reportes?clienteId={{clienteId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "reportes"
+                  ],
+                  "query": [
+                    {
+                      "key": "clienteId",
+                      "value": "{{clienteId}}"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Reporte con fechas en formato no ISO (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept-Language",
+                    "value": "en-US"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/reportes?clienteId={{clienteId}}&fecha=10/1/26,10/2/26",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "reportes"
+                  ],
+                  "query": [
+                    {
+                      "key": "clienteId",
+                      "value": "{{clienteId}}"
+                    },
+                    {
+                      "key": "fecha",
+                      "value": "10/1/26,10/2/26"
+                    }
+                  ]
+                },
+                "description": "Solo se admite AAAA-MM-DD. Se envía `Accept-Language: en-US` porque en ese idioma 10/1/26 sería una fecha válida (1 de octubre): el idioma no debe cambiar el significado del rango."
+              }
+            },
+            {
+              "name": "Reporte con el rango invertido (422)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('422 Unprocessable Content', () => pm.response.to.have.status(422));",
+                      "pm.test('Explica el motivo', () => pm.expect(pm.response.json().detail).to.include('no puede ser anterior'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/reportes?clienteId={{clienteId}}&fecha=2026-02-10,2026-01-10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "reportes"
+                  ],
+                  "query": [
+                    {
+                      "key": "clienteId",
+                      "value": "{{clienteId}}"
+                    },
+                    {
+                      "key": "fecha",
+                      "value": "2026-02-10,2026-01-10"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Reporte de más de un año (422)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('422 Unprocessable Content', () => pm.response.to.have.status(422));",
+                      "pm.test('Explica el motivo', () => pm.expect(pm.response.json().detail).to.include('mayor a un año'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/reportes?clienteId={{clienteId}}&fecha=2025-01-10,2026-01-11",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "reportes"
+                  ],
+                  "query": [
+                    {
+                      "key": "clienteId",
+                      "value": "{{clienteId}}"
+                    },
+                    {
+                      "key": "fecha",
+                      "value": "2025-01-10,2026-01-11"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Congelar y eliminar (estados finales)",
+      "description": "Ejecutar al final: CONGELADA y ELIMINADO no se pueden revertir. Para seguir probando después, vuelve a \"Crear cliente\" y \"Abrir cuenta\".",
+      "item": [
+        {
+          "name": "Congelar segunda cuenta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Estado CONGELADA', () => pm.expect(pm.response.json().estado).to.eql('CONGELADA'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cuentas/{{numeroCuenta2}}/estado?nuevoEstado=CONGELADA",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cuentas",
+                "{{numeroCuenta2}}",
+                "estado"
+              ],
+              "query": [
+                {
+                  "key": "nuevoEstado",
+                  "value": "CONGELADA",
+                  "description": "ACTIVA | INACTIVA | CONGELADA"
+                }
+              ]
+            },
+            "description": "CONGELADA es un estado final."
+          }
+        },
+        {
+          "name": "Cambiar estado de cuenta congelada (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422 Unprocessable Content', () => pm.response.to.have.status(422));",
+                  "pm.test('Explica el motivo', () => pm.expect(pm.response.json().detail).to.eql('No se puede cambiar el estado de una cuenta congelada'));",
+                  "pm.test('Respuesta ProblemDetail (application/problem+json)', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    pm.expect(pm.response.json()).to.have.property('status', pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cuentas/{{numeroCuenta2}}/estado?nuevoEstado=ACTIVA",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cuentas",
+                "{{numeroCuenta2}}",
+                "estado"
+              ],
+              "query": [
+                {
+                  "key": "nuevoEstado",
+                  "value": "ACTIVA"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Movimiento en cuenta congelada (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422 Unprocessable Content', () => pm.response.to.have.status(422));",
+                  "pm.test('Explica el motivo', () => pm.expect(pm.response.json().detail).to.include('no está activa'));",
+                  "pm.test('Respuesta ProblemDetail (application/problem+json)', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    pm.expect(pm.response.json()).to.have.property('status', pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroCuenta\": \"{{numeroCuenta2}}\",\n  \"monto\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/movimientos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "movimientos"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Eliminar cliente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/clientes/{{clienteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "clientes",
+                "{{clienteId}}"
+              ]
+            },
+            "description": "Borrado lógico: el cliente pasa a ELIMINADO. Es idempotente."
+          }
+        },
+        {
+          "name": "Eliminar cliente otra vez (idempotente)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/clientes/{{clienteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "clientes",
+                "{{clienteId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Consultar cliente eliminado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Estado ELIMINADO', () => pm.expect(pm.response.json().estado).to.eql('ELIMINADO'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/clientes/{{clienteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "clientes",
+                "{{clienteId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Actualizar cliente eliminado (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422 Unprocessable Content', () => pm.response.to.have.status(422));",
+                  "pm.test('Explica el motivo', () => pm.expect(pm.response.json().detail).to.include('no está activo'));",
+                  "pm.test('Respuesta ProblemDetail (application/problem+json)', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    pm.expect(pm.response.json()).to.have.property('status', pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Nombre Actualizado\",\n  \"genero\": \"FEMENINO\",\n  \"fechaNacimiento\": \"1990-01-15\",\n  \"direccion\": \"Calle Ejemplo 456\",\n  \"telefono\": \"555-0101\",\n  \"contrasena\": \"5678\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/clientes/{{clienteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "clientes",
+                "{{clienteId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cambiar estado de cliente eliminado (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422 Unprocessable Content', () => pm.response.to.have.status(422));",
+                  "pm.test('Explica el motivo', () => pm.expect(pm.response.json().detail).to.eql('No se puede cambiar el estado de un cliente eliminado'));",
+                  "pm.test('Respuesta ProblemDetail (application/problem+json)', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    pm.expect(pm.response.json()).to.have.property('status', pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/clientes/{{clienteId}}/estado?nuevoEstado=ACTIVO",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "clientes",
+                "{{clienteId}}",
+                "estado"
+              ],
+              "query": [
+                {
+                  "key": "nuevoEstado",
+                  "value": "ACTIVO"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Volver a crear un cliente eliminado (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 Conflict', () => pm.response.to.have.status(409));",
+                  "pm.test('Explica el motivo', () => pm.expect(pm.response.json().detail).to.include(pm.collectionVariables.get('identificacion')));",
+                  "pm.test('Respuesta ProblemDetail (application/problem+json)', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    pm.expect(pm.response.json()).to.have.property('status', pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identificacion\": \"{{identificacion}}\",\n  \"nombre\": \"Nombre Prueba\",\n  \"genero\": \"MASCULINO\",\n  \"fechaNacimiento\": \"1990-01-15\",\n  \"direccion\": \"Calle Ejemplo 123\",\n  \"telefono\": \"555-0100\",\n  \"contrasena\": \"1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/clientes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "clientes"
+              ]
+            },
+            "description": "Una persona es un solo cliente: su identificación no se puede reutilizar aunque esté eliminado."
+          }
+        },
+        {
+          "name": "Abrir cuenta a un cliente eliminado (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422 Unprocessable Content', () => pm.response.to.have.status(422));",
+                  "pm.test('Explica el motivo', () => pm.expect(pm.response.json().detail).to.include('no está activo'));",
+                  "pm.test('Respuesta ProblemDetail (application/problem+json)', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    pm.expect(pm.response.json()).to.have.property('status', pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroCuenta\": \"CTA-X-{{$timestamp}}\",\n  \"tipo\": \"AHORROS\",\n  \"saldoInicial\": 2000,\n  \"clienteId\": \"{{clienteId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/cuentas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cuentas"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reporte de un cliente eliminado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Cliente y período solicitados', () => {",
+                  "    pm.expect(body.nombreCliente).to.eql(pm.collectionVariables.get('nombreCliente'));",
+                  "    pm.expect(body.desde).to.eql(pm.collectionVariables.get('desde'));",
+                  "    pm.expect(body.hasta).to.eql(pm.collectionVariables.get('hasta'));",
+                  "});",
+                  "pm.test('Incluye las cuentas abiertas al cliente, con sus saldos', () => {",
+                  "    const abiertas = ['numeroCuenta', 'numeroCuenta2'].map(v => pm.collectionVariables.get(v)).filter(Boolean);",
+                  "    pm.expect(abiertas, 'Ejecuta antes \"Abrir cuenta\"').to.not.be.empty;",
+                  "    pm.expect(body.cuentas.map(c => c.numeroCuenta)).to.include.members(abiertas);",
+                  "    body.cuentas.forEach(c => {",
+                  "        pm.expect(c.saldoInicial).to.be.a('number');",
+                  "        pm.expect(c.saldo).to.be.a('number');",
+                  "    });",
+                  "});",
+                  "// Sin movimientos registrados no hay nada que comprobar: se marca como omitido, no como correcto",
+                  "const hayMovimiento = Boolean(pm.collectionVariables.get('movimientoId'));",
+                  "const testConMovimiento = (nombre, prueba) => hayMovimiento ? pm.test(nombre, prueba) : pm.test.skip(nombre, prueba);",
+                  "testConMovimiento('Incluye el último movimiento registrado en su cuenta', () => {",
+                  "    const cuenta = body.cuentas.find(c => c.numeroCuenta === pm.collectionVariables.get('numeroCuenta'));",
+                  "    pm.expect(cuenta.movimientos.map(m => m.movimientoId)).to.include(pm.collectionVariables.get('movimientoId'));",
+                  "    pm.expect(String(cuenta.saldo)).to.eql(pm.collectionVariables.get('saldoDisponible'));",
+                  "});",
+                  "testConMovimiento('Movimientos del más reciente al más antiguo, con tipo y saldos coherentes', () => {",
+                  "    body.cuentas.forEach(c => {",
+                  "        const fechas = c.movimientos.map(m => Date.parse(m.fecha));",
+                  "        pm.expect(fechas).to.eql([...fechas].sort((a, b) => b - a));",
+                  "        c.movimientos.forEach(m => {",
+                  "            pm.expect(m.tipo).to.eql(m.monto > 0 ? 'DEPOSITO' : 'RETIRO');",
+                  "            pm.expect(m.saldoDisponible).to.be.closeTo(m.saldoInicial + m.monto, 0.001);",
+                  "        });",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reportes?clienteId={{clienteId}}&fecha={{desde}},{{hasta}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reportes"
+              ],
+              "query": [
+                {
+                  "key": "clienteId",
+                  "value": "{{clienteId}}"
+                },
+                {
+                  "key": "fecha",
+                  "value": "{{desde}},{{hasta}}"
+                }
+              ]
+            },
+            "description": "El borrado es lógico: sus cuentas y movimientos se siguen pudiendo consultar."
+          }
+        }
+      ]
+    }
+  ]
+}
