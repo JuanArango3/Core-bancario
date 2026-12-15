@@ -31,3 +31,8 @@ management:
     web:
       exposure:
         include: health,info
+
+corebancario:
+  eventos:
+    # Topic donde ms-clientes publica los eventos de clientes (alimenta la réplica local cliente_referencia)
+    topic-clientes: clientes.eventos
