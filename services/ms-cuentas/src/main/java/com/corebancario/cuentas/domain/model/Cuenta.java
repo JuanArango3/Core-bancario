@@ -38,7 +38,7 @@ public class Cuenta {
             throw new ReglaNegocioException("No se puede cambiar el estado de una cuenta congelada");
         }
 
-        return new Cuenta(numeroCuenta, tipo, saldo, saldoInicial, nuevoEstado, clienteId);
+        return new Cuenta(numeroCuenta, tipo, saldoInicial, saldo, nuevoEstado, clienteId);
     }
 
     public static Cuenta abrir(String numeroCuenta, TipoCuenta tipo, BigDecimal saldoInicial, UUID clienteId) {
@@ -58,7 +58,7 @@ public class Cuenta {
 
     public static Cuenta reconstruir(String numeroCuenta, TipoCuenta tipo, BigDecimal saldo, BigDecimal saldoInicial, EstadoCuenta estado,
                                      UUID clienteId) {
-        return new Cuenta(numeroCuenta, tipo, saldo, saldoInicial, estado, clienteId);
+        return new Cuenta(numeroCuenta, tipo, saldoInicial, saldo, estado, clienteId);
     }
 
     private static BigDecimal validarSaldoInicial(BigDecimal saldoInicial) {
