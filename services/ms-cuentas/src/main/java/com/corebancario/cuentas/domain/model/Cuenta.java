@@ -28,6 +28,18 @@ public class Cuenta {
     private final EstadoCuenta estado;
     private final UUID clienteId;
 
+    public Cuenta cambiarEstado(EstadoCuenta nuevoEstado) {
+        if (estado == nuevoEstado) {
+            return this;
+        }
+
+        if (estado == EstadoCuenta.CONGELADA) {
+            throw new ReglaNegocioException("No se puede cambiar el estado de una cuenta congelada");
+        }
+
+        return new Cuenta(numeroCuenta, tipo, saldo, nuevoEstado, clienteId);
+    }
+
     public static Cuenta abrir(String numeroCuenta, TipoCuenta tipo, BigDecimal saldoInicial, UUID clienteId) {
         if (numeroCuenta == null || numeroCuenta.isBlank()) {
             throw new ReglaNegocioException("El número de cuenta es obligatorio");

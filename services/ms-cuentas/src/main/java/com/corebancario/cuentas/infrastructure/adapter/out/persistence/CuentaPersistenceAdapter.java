@@ -22,6 +22,15 @@ class CuentaPersistenceAdapter implements CuentaRepositoryPort {
     }
 
     @Override
+    public Cuenta actualizar(Cuenta cuenta) {
+        // Se actualiza la entidad gestionada: conserva su @Version (bloqueo optimista)
+        CuentaEntity entity = repository.findById(cuenta.getNumeroCuenta())
+                .orElseThrow(() -> new IllegalStateException("No existe la cuenta " + cuenta.getNumeroCuenta()));
+        CuentaEntity actualizada = repository.save(CuentaPersistenceMapper.toEntity(cuenta, entity));
+        return CuentaPersistenceMapper.toDomain(actualizada);
+    }
+
+    @Override
     public Optional<Cuenta> buscarPorNumeroCuenta(String numeroCuenta) {
         return repository.findById(numeroCuenta).map(CuentaPersistenceMapper::toDomain);
     }

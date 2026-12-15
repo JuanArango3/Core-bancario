@@ -12,6 +12,11 @@ public interface CuentaRepositoryPort {
      */
     Cuenta crear(Cuenta cuenta);
 
+    /**
+     * Guarda los cambios de una cuenta que ya existe.
+     */
+    Cuenta actualizar(Cuenta cuenta);
+
     Optional<Cuenta> buscarPorNumeroCuenta(String numeroCuenta);
 
     boolean existePorNumeroCuenta(String numeroCuenta);

@@ -2,6 +2,7 @@ package com.corebancario.cuentas.infrastructure.adapter.out.persistence;
 
 import com.corebancario.cuentas.TestcontainersConfiguration;
 import com.corebancario.cuentas.domain.model.Cuenta;
+import com.corebancario.cuentas.domain.model.EstadoCuenta;
 import com.corebancario.cuentas.domain.model.TipoCuenta;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,6 +45,17 @@ class CuentaPersistenceAdapterIT {
         assertThatThrownBy(() -> adapter.crear(
                 Cuenta.abrir("CTA-0003", TipoCuenta.CORRIENTE, BigDecimal.ZERO, UUID.randomUUID())))
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void actualizaUnaCuentaExistente() {
+        Cuenta cuenta = adapter.crear(
+                Cuenta.abrir("CTA-0004", TipoCuenta.AHORROS, new BigDecimal("100.00"), UUID.randomUUID()));
+
+        adapter.actualizar(cuenta.cambiarEstado(EstadoCuenta.INACTIVA));
+
+        assertThat(adapter.buscarPorNumeroCuenta("CTA-0004")).get()
+                .extracting(Cuenta::getEstado).isEqualTo(EstadoCuenta.INACTIVA);
     }
 
     @Test

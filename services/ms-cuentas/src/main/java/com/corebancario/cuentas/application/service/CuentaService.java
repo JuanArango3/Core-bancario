@@ -2,6 +2,7 @@ package com.corebancario.cuentas.application.service;
 
 import com.corebancario.cuentas.application.port.in.AbrirCuentaCommand;
 import com.corebancario.cuentas.application.port.in.AbrirCuentaUseCase;
+import com.corebancario.cuentas.application.port.in.CambiarEstadoCuentaUseCase;
 import com.corebancario.cuentas.application.port.in.ConsultarCuentaUseCase;
 import com.corebancario.cuentas.application.port.out.ConsultaClientesPort;
 import com.corebancario.cuentas.application.port.out.CuentaRepositoryPort;
@@ -10,13 +11,14 @@ import com.corebancario.cuentas.domain.exception.CuentaNoEncontradaException;
 import com.corebancario.cuentas.domain.exception.CuentaYaExisteException;
 import com.corebancario.cuentas.domain.model.Cuenta;
 import com.corebancario.cuentas.domain.model.EstadoCliente;
+import com.corebancario.cuentas.domain.model.EstadoCuenta;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
 @RequiredArgsConstructor
-public class CuentaService implements AbrirCuentaUseCase, ConsultarCuentaUseCase {
+public class CuentaService implements AbrirCuentaUseCase, ConsultarCuentaUseCase, CambiarEstadoCuentaUseCase {
 
     private final CuentaRepositoryPort cuentaRepository;
     private final ConsultaClientesPort consultaClientes;
@@ -41,6 +43,14 @@ public class CuentaService implements AbrirCuentaUseCase, ConsultarCuentaUseCase
     public Cuenta consultarPorNumeroCuenta(String numeroCuenta) {
         return cuentaRepository.buscarPorNumeroCuenta(numeroCuenta)
                 .orElseThrow(() -> new CuentaNoEncontradaException(numeroCuenta));
+    }
+
+    @Override
+    @Transactional
+    public Cuenta cambiarEstado(String numeroCuenta, EstadoCuenta nuevoEstado) {
+        Cuenta cuenta = consultarPorNumeroCuenta(numeroCuenta);
+        Cuenta cuentaActualizada = cuenta.cambiarEstado(nuevoEstado);
+        return cuentaRepository.actualizar(cuentaActualizada);
     }
 
     /**

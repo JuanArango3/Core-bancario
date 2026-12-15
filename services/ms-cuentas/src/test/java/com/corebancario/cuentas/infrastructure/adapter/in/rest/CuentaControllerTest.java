@@ -1,6 +1,7 @@
 package com.corebancario.cuentas.infrastructure.adapter.in.rest;
 
 import com.corebancario.cuentas.application.port.in.AbrirCuentaUseCase;
+import com.corebancario.cuentas.application.port.in.CambiarEstadoCuentaUseCase;
 import com.corebancario.cuentas.application.port.in.ConsultarCuentaUseCase;
 import com.corebancario.cuentas.application.port.out.ClientesNoDisponibleException;
 import com.corebancario.cuentas.domain.exception.CuentaNoEncontradaException;
@@ -38,6 +39,9 @@ class CuentaControllerTest {
 
     @MockitoBean
     ConsultarCuentaUseCase consultarCuentaUseCase;
+
+    @MockitoBean
+    CambiarEstadoCuentaUseCase cambiarEstadoCuentaUseCase;
 
     @Test
     void abrir_devuelve201ConLocation() {

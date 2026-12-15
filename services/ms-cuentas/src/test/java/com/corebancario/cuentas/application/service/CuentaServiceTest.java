@@ -7,8 +7,10 @@ import com.corebancario.cuentas.application.port.out.CuentaRepositoryPort;
 import com.corebancario.cuentas.domain.exception.ClienteNoHabilitadoException;
 import com.corebancario.cuentas.domain.exception.CuentaNoEncontradaException;
 import com.corebancario.cuentas.domain.exception.CuentaYaExisteException;
+import com.corebancario.cuentas.domain.exception.ReglaNegocioException;
 import com.corebancario.cuentas.domain.model.Cuenta;
 import com.corebancario.cuentas.domain.model.EstadoCliente;
+import com.corebancario.cuentas.domain.model.EstadoCuenta;
 import com.corebancario.cuentas.domain.model.TipoCuenta;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -108,4 +110,35 @@ class CuentaServiceTest {
 
         assertThatThrownBy(() -> cuentaService.consultarPorNumeroCuenta("CTA-9999")).isInstanceOf(CuentaNoEncontradaException.class);
     }
+
+    @Test
+    void cambiarEstado_fallaSiNoExiste() {
+        given(cuentaRepository.buscarPorNumeroCuenta("CTA-9999")).willReturn(Optional.empty());
+
+        assertThatThrownBy(() -> cuentaService.cambiarEstado("CTA-9999", null)).isInstanceOf(CuentaNoEncontradaException.class);
+    }
+
+    @Test
+    void cambiarEstado_fallaSiLaCuentaEstaCongelada() {
+        Cuenta cuentaCongelada = Cuenta.reconstruir("CTA-0001", TipoCuenta.AHORROS, new BigDecimal("1000"), EstadoCuenta.CONGELADA, CLIENTE_ID);
+        given(cuentaRepository.buscarPorNumeroCuenta("CTA-0001")).willReturn(Optional.of(cuentaCongelada));
+
+        assertThatThrownBy(() -> cuentaService.cambiarEstado("CTA-0001", EstadoCuenta.ACTIVA))
+                .isInstanceOf(ReglaNegocioException.class)
+                .hasMessageContaining("No se puede cambiar el estado de una cuenta congelada");
+    }
+
+    @Test
+    void cambiarEstado_exitoso() {
+        Cuenta cuentaActiva = Cuenta.reconstruir("CTA-0001", TipoCuenta.AHORROS, new BigDecimal("1000"), EstadoCuenta.ACTIVA, CLIENTE_ID);
+        given(cuentaRepository.buscarPorNumeroCuenta("CTA-0001")).willReturn(Optional.of(cuentaActiva));
+        given(cuentaRepository.actualizar(any())).willAnswer(invocation -> invocation.getArgument(0));
+
+        Cuenta cuentaActualizada = cuentaService.cambiarEstado("CTA-0001", EstadoCuenta.CONGELADA);
+
+        assertThat(cuentaActualizada.getEstado()).isEqualTo(EstadoCuenta.CONGELADA);
+        verify(cuentaRepository).actualizar(cuentaActualizada);
+    }
+
+
 }
