@@ -26,7 +26,7 @@ class MovimientoPersistenceAdapter implements MovimientoRepositoryPort {
     }
 
     @Override
-    public Optional<Movimiento> consultarUltimoMovimientoPorId(UUID movimientoId) {
+    public Optional<Movimiento> consultarMovimientoPorId(UUID movimientoId) {
         return repository.findById(movimientoId).map(MovimientoPersistenceMapper::toDomain);
     }
 }

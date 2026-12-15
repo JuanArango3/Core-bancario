@@ -51,7 +51,7 @@ class MovimientoPersistenceAdapterIT {
         entityManager.flush();
         entityManager.clear();
 
-        assertThat(adapter.consultarUltimoMovimientoPorId(movimiento.getId()))
+        assertThat(adapter.consultarMovimientoPorId(movimiento.getId()))
                 .get()
                 .usingRecursiveComparison()
                 .withComparatorForType(BigDecimal::compareTo, BigDecimal.class)
@@ -60,6 +60,6 @@ class MovimientoPersistenceAdapterIT {
 
     @Test
     void consultarPorId_inexistente_devuelveVacio() {
-        assertThat(adapter.consultarUltimoMovimientoPorId(UUID.randomUUID())).isEmpty();
+        assertThat(adapter.consultarMovimientoPorId(UUID.randomUUID())).isEmpty();
     }
 }

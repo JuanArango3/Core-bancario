@@ -7,5 +7,5 @@ import java.util.UUID;
 
 public interface MovimientoRepositoryPort {
     Movimiento guardar(Movimiento movimiento);
-    Optional<Movimiento> consultarUltimoMovimientoPorId(UUID movimientoId);
+    Optional<Movimiento> consultarMovimientoPorId(UUID movimientoId);
 }

@@ -6,7 +6,6 @@ import com.corebancario.cuentas.application.port.in.movimiento.RegistrarMovimien
 import com.corebancario.cuentas.application.port.out.CuentaRepositoryPort;
 import com.corebancario.cuentas.application.port.out.MovimientoRepositoryPort;
 import com.corebancario.cuentas.domain.exception.MovimientoNoEncontradoException;
-import com.corebancario.cuentas.domain.exception.RecursoNoEncontradoException;
 import com.corebancario.cuentas.domain.model.Cuenta;
 import com.corebancario.cuentas.domain.model.Movimiento;
 import lombok.RequiredArgsConstructor;
@@ -25,7 +24,7 @@ public class MovimientoService implements RegistrarMovimientoUseCase, ConsultarM
     @Override
     @Transactional
     public Movimiento consultarPorId(UUID id) {
-        return movimientoRepositoryPort.consultarUltimoMovimientoPorId(id).orElseThrow(
+        return movimientoRepositoryPort.consultarMovimientoPorId(id).orElseThrow(
                 MovimientoNoEncontradoException::new
         );
     }

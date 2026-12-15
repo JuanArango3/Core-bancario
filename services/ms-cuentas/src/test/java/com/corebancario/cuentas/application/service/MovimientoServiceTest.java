@@ -165,7 +165,7 @@ class MovimientoServiceTest {
     void consultarPorId_devuelveElMovimiento() {
         Movimiento movimiento = Movimiento.reconstruir(UUID.randomUUID(), "CTA-0001", AHORA, BigDecimal.TEN,
                 new BigDecimal("100.00"), new BigDecimal("110.00"));
-        given(movimientoRepository.consultarUltimoMovimientoPorId(movimiento.getId()))
+        given(movimientoRepository.consultarMovimientoPorId(movimiento.getId()))
                 .willReturn(Optional.of(movimiento));
 
         assertThat(movimientoService.consultarPorId(movimiento.getId())).isSameAs(movimiento);
@@ -174,7 +174,7 @@ class MovimientoServiceTest {
     @Test
     void consultarPorId_fallaSiNoExiste() {
         UUID id = UUID.randomUUID();
-        given(movimientoRepository.consultarUltimoMovimientoPorId(id)).willReturn(Optional.empty());
+        given(movimientoRepository.consultarMovimientoPorId(id)).willReturn(Optional.empty());
 
         assertThatThrownBy(() -> movimientoService.consultarPorId(id))
                 .isInstanceOf(MovimientoNoEncontradoException.class);
