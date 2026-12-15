@@ -19,5 +19,7 @@ public interface CuentaRepositoryPort {
 
     Optional<Cuenta> buscarPorNumeroCuenta(String numeroCuenta);
 
+    Cuenta buscarPorNumeroCuentaParaActualizar(String numeroCuenta);
+
     boolean existePorNumeroCuenta(String numeroCuenta);
 }

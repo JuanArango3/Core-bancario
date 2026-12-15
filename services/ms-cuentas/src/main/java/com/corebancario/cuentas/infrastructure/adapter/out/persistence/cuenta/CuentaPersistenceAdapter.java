@@ -1,6 +1,7 @@
 package com.corebancario.cuentas.infrastructure.adapter.out.persistence.cuenta;
 
 import com.corebancario.cuentas.application.port.out.CuentaRepositoryPort;
+import com.corebancario.cuentas.domain.exception.CuentaNoEncontradaException;
 import com.corebancario.cuentas.domain.model.Cuenta;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -25,7 +26,7 @@ class CuentaPersistenceAdapter implements CuentaRepositoryPort {
     public Cuenta actualizar(Cuenta cuenta) {
         // Se actualiza la entidad gestionada: conserva su @Version (bloqueo optimista)
         CuentaEntity entity = repository.findById(cuenta.getNumeroCuenta())
-                .orElseThrow(() -> new IllegalStateException("No existe la cuenta " + cuenta.getNumeroCuenta()));
+                .orElseThrow(() -> new CuentaNoEncontradaException(cuenta.getNumeroCuenta()));
         CuentaEntity actualizada = repository.save(CuentaPersistenceMapper.toEntity(cuenta, entity));
         return CuentaPersistenceMapper.toDomain(actualizada);
     }
@@ -33,6 +34,17 @@ class CuentaPersistenceAdapter implements CuentaRepositoryPort {
     @Override
     public Optional<Cuenta> buscarPorNumeroCuenta(String numeroCuenta) {
         return repository.findById(numeroCuenta).map(CuentaPersistenceMapper::toDomain);
+    }
+
+    /**
+     * Busca una cuenta para actualizarla. Bloquea la fila en la base de datos (pessimistic write) para evitar
+     * que otra transacción la modifique mientras se procesa el movimiento. Debe llamarse dentro de una transacción.
+     */
+    @Override
+    public Cuenta buscarPorNumeroCuentaParaActualizar(String numeroCuenta) {
+        CuentaEntity entity = repository.buscarParaActualizar(numeroCuenta)
+                .orElseThrow(() -> new CuentaNoEncontradaException(numeroCuenta));
+        return CuentaPersistenceMapper.toDomain(entity);
     }
 
     @Override
