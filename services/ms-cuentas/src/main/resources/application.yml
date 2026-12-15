@@ -33,6 +33,8 @@ management:
         include: health,info
 
 corebancario:
+  # Zona horaria del negocio sin depender de la del servidor
+  zona-horaria: ${ZONA_HORARIA:America/Bogota}
   clientes:
     # ms-clientes, fuente de verdad de los clientes
     url: ${CLIENTES_URL:http://localhost:8081}
