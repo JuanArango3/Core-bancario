@@ -2,13 +2,7 @@ package com.corebancario.cuentas.infrastructure.adapter.out.persistence.cuenta;
 
 import com.corebancario.cuentas.domain.model.EstadoCuenta;
 import com.corebancario.cuentas.domain.model.TipoCuenta;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-import jakarta.persistence.Version;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -21,10 +15,10 @@ import java.util.UUID;
 @Getter
 @Setter
 @NoArgsConstructor
-class CuentaEntity {
+public class CuentaEntity {
 
     @Id
-    @Column(length = 20)
+    @Column(length = 20, name = "numero_cuenta")
     private String numeroCuenta;
 
     @Enumerated(EnumType.STRING)
